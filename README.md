@@ -67,6 +67,41 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 
 ## Haftalık rapor
 
+### Hafta 3
+
+**Yapılanlar**
+
+- Uygulamaya alt gezinme çubuğu eklendi: **Program** ve **Öğrenciler** sekmeleri (`HomeShell`, `NavigationBar`, `IndexedStack`).
+- Özel tema: tek tohum renkten üretilen açık ve koyu tema; telefonun ayarına göre otomatik geçiş (`lib/theme/app_theme.dart`).
+- Ders kuralı katmanı: `LessonRuleRepository` sözleşmesi, bellek içi uygulaması ve `LessonRulesNotifier`.
+- Haftalık program üretimi: kurallardan bir haftanın derslerini üreten saf fonksiyon (`lib/logic/week_schedule.dart`). Tarih bileşenlerinden kurulduğu için yaz saati ve ay/yıl geçişlerinden etkilenmiyor.
+- **Program ekranı:** hafta değiştirme okları, ders/saat/öğrenci özet kartı, “sıradaki ders” ve “şu an derste” göstergesi, 7 günlük şerit (bugün vurgulu), gün gün ders kartları. Geçmiş dersler soluk, devam eden ders çerçeveli.
+- **Ders ekleme formu:** öğrenci, gün, saat (24 saat), süre seçimi ve canlı önizleme (“Her Salı 19:00 – 20:00”).
+- **Öğrenciler ekranı:** öğrenciye özel renkli baş harf avatarı, haftalık ders sayısı, Meet linki durumu, öğrenci detay sayfası, kaydırarak silme ve “Geri al”.
+- Öğrenci diyaloğuna Meet linki alanı ve doğrulama eklendi; Meet linki tek dokunuşla panoya kopyalanıyor.
+- Yumuşak silme uygulamada: silme `deletedAt` ile işaretliyor, “Geri al” işareti kaldırıyor (`copyWith`).
+- Boş ekranlar için açıklayıcı görünüm ve sunum/deneme için “Örnek verilerle doldur” düğmesi (uydurma isimler).
+- İlk otomatik testler: haftalık program üretimi, sıradaki ders ve repository için birim testleri, uygulama için widget testi.
+
+**Öğrenilenler**
+
+- `ConsumerStatefulWidget`: hem yerel durum (gösterilen hafta) hem Riverpod.
+- `showModalBottomSheet` ve record ile formdan birden çok değer döndürme.
+- `Dismissible` ile kaydırarak silme; ekranın beklemeden güncellenmesi için Notifier'da önce durumu güncelleme (iyimser güncelleme).
+- `CustomScrollView` ve `SliverAppBar.large` ile iOS tarzı büyük başlık.
+- `flutter test` ile ekransız mantık testi.
+
+**Açık konular**
+
+- Veri hâlâ yalnızca bellekte; uygulama yeniden başlayınca silinir.
+- Meet linki şimdilik kopyalanıyor; doğrudan açmak için `url_launcher` paketi eklenebilir.
+- İstisnalar (tek seferlik erteleme/iptal) henüz yok.
+
+**Sonraki hafta**
+
+- SQLite (Drift) ile kalıcı depolama.
+- `LessonException` modeli ve “Bu hafta” ekranında erteleme/iptal.
+
 ### Hafta 2
 
 **Yapılanlar**

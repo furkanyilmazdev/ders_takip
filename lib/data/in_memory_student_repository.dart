@@ -13,4 +13,11 @@ class InMemoryStudentRepository implements StudentRepository {
   Future<void> add(Student student) async {
     _students.add(student);
   }
+
+  @override
+  Future<void> update(Student student) async {
+    final index = _students.indexWhere((s) => s.id == student.id);
+    if (index == -1) return;
+    _students[index] = student;
+  }
 }
