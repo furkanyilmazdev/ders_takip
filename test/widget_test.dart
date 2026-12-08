@@ -1,14 +1,25 @@
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ders_takip/data/database/app_database.dart';
+import 'package:ders_takip/data/providers.dart';
 import 'package:ders_takip/main.dart';
 
 void main() {
   testWidgets('Uygulama program sekmesiyle açılır, öğrenciler sekmesine geçilir', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: MyApp()));
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: const MyApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Bu Hafta'), findsWidgets);

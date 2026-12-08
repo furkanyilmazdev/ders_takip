@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'providers.dart';
 
 /// Sunum ve deneme için uydurma örnek veri. Gerçek kişi bilgisi içermez.
-/// Veri şimdilik yalnızca bellekte tutulduğu için uygulama her yeniden
-/// başladığında tek dokunuşla doldurmayı sağlar.
+/// Boş uygulamayı deneme ve sunum için tek dokunuşla doldurur.
 Future<void> loadSampleData(WidgetRef ref) async {
   final students = ref.read(studentsProvider.notifier);
   final rules = ref.read(lessonRulesProvider.notifier);
@@ -20,8 +19,10 @@ Future<void> loadSampleData(WidgetRef ref) async {
     ('Elif Şahin', 'https://meet.google.com/efg-hijk-lmn', dayAfter(5), 14 * 60, 60),
   ];
 
+  String? firstStudentId;
   for (final (name, link, weekday, start, duration) in samples) {
     final student = await students.addStudent(name, meetLink: link);
+    firstStudentId ??= student.id;
     await rules.addRule(
       studentId: student.id,
       weekday: weekday,
@@ -31,9 +32,8 @@ Future<void> loadSampleData(WidgetRef ref) async {
   }
 
   // Ayşe'ye haftada ikinci bir ders.
-  final ayse = (ref.read(studentsProvider).value ?? []).first;
   await rules.addRule(
-    studentId: ayse.id,
+    studentId: firstStudentId!,
     weekday: dayAfter(3),
     startMinutes: 20 * 60,
     durationMinutes: 60,

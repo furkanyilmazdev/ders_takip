@@ -2,19 +2,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/lesson_rule.dart';
 import '../models/student.dart';
-import 'in_memory_lesson_rule_repository.dart';
-import 'in_memory_student_repository.dart';
+import 'database/app_database.dart';
+import 'drift_lesson_rule_repository.dart';
+import 'drift_student_repository.dart';
 import 'lesson_rule_repository.dart';
 import 'student_repository.dart';
 
-// --- Depolar (repository). SQLite'a geçince yalnızca bu iki satır değişecek.
+// --- Veritabanı. Uygulama boyunca tek bağlantı açılır.
+// Testlerde `databaseProvider.overrideWithValue(...)` ile bellek içi
+// veritabanı verilir.
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+// --- Depolar (repository). Ekranlar yalnızca sözleşmeyi (soyut sınıfı) bilir;
+// veri bellekte mi, SQLite'ta mı, sunucuda mı, burası dışında kimse bilmez.
 
 final studentRepositoryProvider = Provider<StudentRepository>((ref) {
-  return InMemoryStudentRepository();
+  return DriftStudentRepository(ref.watch(databaseProvider));
 });
 
 final lessonRuleRepositoryProvider = Provider<LessonRuleRepository>((ref) {
-  return InMemoryLessonRuleRepository();
+  return DriftLessonRuleRepository(ref.watch(databaseProvider));
 });
 
 // --- Öğrenciler

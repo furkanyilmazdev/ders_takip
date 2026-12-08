@@ -2,7 +2,7 @@
 
 Özel ders veren hocalar için, haftalık dersleri, hatırlatmaları ve öğrenciyle iletişimi tek yerden yönetmeyi hedefleyen bir iOS uygulaması. Flutter ile geliştiriliyor, veri önce telefonda tutuluyor (local-first), sunucu ve cihazlar arası senkron sonraki aşamada eklenecek.
 
-> **Durum:** Erken geliştirme aşaması. "Planlanan" ve "sonraki aşama" olarak işaretlenen her şey henüz yapılmadı.
+> **Durum:** Erken geliştirme aşaması (Hafta 3). Öğrenci ve ders kuralı ekleme, haftalık program ekranı çalışıyor; veri cihazda SQLite ile kalıcı tutuluyor. "Planlanan" ve "sonraki aşama" olarak işaretlenen her şey henüz yapılmadı.
 
 ## Problem
 
@@ -15,13 +15,13 @@
 
 Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 
-## Çözüm (planlanan özellikler)
+## Çözüm
 
-- **Haftalık tekrar eden ders kuralı:** Bir kez "her hafta Salı 19:00" tanımlanır, dersler otomatik oluşur.
-- **İstisna yönetimi:** Tek seferlik erteleme ve iptaller kuralı bozmadan işlenir.
-- **Hatırlatmalar:** Ders günü, ders öncesi hazırlık ve haftalık programı sisteme girme bildirimi.
-- **Hızlı iletişim:** Meet bağlantısına tek dokunuşla erişim, değişiklikte öğrenciye gidecek mesajın hazır taslak olarak paylaşılması.
-- **Ders notu ve hazırlık listesi:** Her ders için kısa not ve kontrol listesi.
+- **Haftalık tekrar eden ders kuralı** *(uygulandı)*: Bir kez "her hafta Salı 19:00" tanımlanır, dersler otomatik oluşur.
+- **İstisna yönetimi** *(planlanan)*: Tek seferlik erteleme ve iptaller kuralı bozmadan işlenir.
+- **Hatırlatmalar** *(planlanan)*: Ders günü, ders öncesi hazırlık ve haftalık programı sisteme girme bildirimi.
+- **Hızlı iletişim** *(kısmen: Meet linki tek dokunuşla kopyalanıyor)*: Meet bağlantısına tek dokunuşla erişim, değişiklikte öğrenciye gidecek mesajın hazır taslak olarak paylaşılması.
+- **Ders notu ve hazırlık listesi** *(planlanan)*: Her ders için kısa not ve kontrol listesi.
 
 ## Teknolojiler ve nedenleri
 
@@ -29,10 +29,13 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 |---|---|---|
 | Flutter (Dart) | Kullanılıyor | Tek kod tabanıyla iOS, ileride Android ve macOS. Hot reload ile hızlı geliştirme. |
 | Git ve GitHub | Kullanılıyor | Sürüm takibi ve yedekleme (özel depo). |
-| Repository katmanı | Kullanılıyor (bellek içi) | Ekranlar verinin nereden geldiğini bilmez. Sunucu eklenince arayüz baştan yazılmaz. |
+| Repository katmanı | Kullanılıyor (SQLite; bellek içi sürüm testler için duruyor) | Ekranlar verinin nereden geldiğini bilmez. Sunucu eklenince arayüz baştan yazılmaz. |
 | Riverpod (`flutter_riverpod`) | Kullanılıyor | Sayfalar arası ortak durum yönetimi. Veri widget'ların dışında tutulur, ekranlar izler. |
-| SQLite (Drift) | Planlanan | Veri cihazda kalıcı tutulur, internet olmadan çalışır. İlişkisel yapı öğrenci, ders kuralı ve istisna ilişkileri için uygun. |
+| Material 3 tema | Kullanılıyor | Tek tohum renkten açık/koyu tema, telefon ayarına göre otomatik geçiş. |
+| `flutter_test` | Kullanılıyor | Haftalık program mantığı ve repository için birim testleri, uygulama için widget testi. |
+| SQLite (Drift) | Kullanılıyor | Veri cihazda kalıcı tutulur, internet olmadan çalışır. İlişkisel yapı öğrenci, ders kuralı ve istisna ilişkileri için uygun. |
 | Yerel bildirimler, iOS paylaş menüsü | Planlanan | Sunucusuz hatırlatma ve WhatsApp'a mesaj aktarma. |
+| `url_launcher` | Planlanan | Meet linkini kopyalamak yerine doğrudan açmak. |
 | FastAPI, PostgreSQL, Docker | Sonraki aşama | Cihazlar arası senkron. Kayıtlarda UUID, `updatedAt`, `deletedAt` alanları ve "son yazan kazanır" kuralı. |
 | Planlama agent'ı | Sonraki aşama | WhatsApp Business API üzerinden taslak mesaj üretimi, hoca onayıyla. |
 
@@ -41,11 +44,19 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 - **Local-first:** Telefondaki veritabanı asıl kaynak olacak, sunucu sonradan kopya ve köprü olacak.
 - **Senkrona hazır modeller:** Her kayıtta cihazın ürettiği benzersiz `id` (UUID), `updatedAt` ve silme yerine `deletedAt` işareti.
 - **Katmanlı yapı (uygulandı):**
-  - `lib/models/`: veri modelleri
-  - `lib/data/`: repository'ler ve Riverpod provider'ları
-  - `lib/screens/`: ekranlar ve diyaloglar
-- **Sözleşme tabanlı veri erişimi:** `StudentRepository` soyut sınıfı bir sözleşmedir. Bellek içi uygulama şimdilik onu yerine getirir, SQLite ve sunucu uygulamaları aynı sözleşmeyi yerine getirecek, ekranlar değişmeyecek.
-- **Zaman:** Kayıt zamanları UTC olarak tutulur, böylece farklı saat dilimlerindeki cihazlarda "hangisi daha yeni" karşılaştırması doğru çalışır.
+  - `lib/models/`: veri modelleri (`Student`, `Subject`, `LessonRule`, `LessonOccurrence`)
+  - `lib/data/`: repository'ler, Riverpod provider'ları ve örnek veri
+  - `lib/data/database/`: Drift tablo tanımları ve veritabanı (`app_database.g.dart` otomatik üretilir)
+  - `lib/logic/`: arayüzden bağımsız saf iş mantığı (haftalık program üretimi)
+  - `lib/screens/`: ekranlar, diyaloglar ve alt sayfalar
+  - `lib/widgets/`: tekrar kullanılan bileşenler (boş ekran, öğrenci avatarı)
+  - `lib/theme/`: uygulama teması
+  - `lib/utils/`: yardımcılar (Türkçe tarih/saat biçimleme, pano)
+  - `test/`: birim ve widget testleri
+- **Sözleşme tabanlı veri erişimi:** `StudentRepository` ve `LessonRuleRepository` soyut sınıfları birer sözleşmedir. Bellek içi uygulama şimdilik onu yerine getirir, SQLite ve sunucu uygulamaları aynı sözleşmeyi yerine getirecek, ekranlar değişmeyecek.
+- **Kural ve tekil ders ayrımı:** Veritabanında yalnızca kural (`LessonRule`) tutulur; ekranda gösterilen tekil dersler (`LessonOccurrence`) kurallardan hesaplanır. İstisnalar eklenince bu hesaplamanın üzerine uygulanacak.
+- **Veritabanı:** Tek bir `AppDatabase` bağlantısı `databaseProvider` üzerinden paylaşılır. Testler bu provider'ı bellek içi veritabanıyla değiştirir. Tablo yapısı değişince `schemaVersion` artırılıp geçiş (migration) yazılmalıdır, yoksa mevcut kullanıcıların verisi bozulur. Yabancı anahtarlar açık: olmayan öğrenciye ders kuralı eklenemez.
+- **Zaman:** Kayıt zamanları UTC olarak tutulur ve veritabanında ISO-8601 metin olarak saklanır (`build.yaml`), böylece farklı saat dilimlerindeki cihazlarda "hangisi daha yeni" karşılaştırması doğru çalışır.
 - **Sunucu şimdilik yok:** Öğrenci ve veli bilgileri çocuklara ait kişisel veri olduğundan, ilk sürümde veri yalnızca cihazda kalır.
 
 ## Yol haritası
@@ -56,9 +67,13 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 - [x] Klasör yapısı ve temel veri modelleri (öğrenci, ders kuralı)
 - [x] Repository katmanı (öğrenci için, bellek içi)
 - [x] State management (Riverpod) ve öğrenci ekleme diyaloğu
-- [ ] Kalıcı depolama (SQLite)
-- [ ] Ders kuralı repository'si, ders kuralı ekleme formu ve "Bu hafta" ekranı
+- [x] Ders kuralı repository'si, ders kuralı ekleme formu ve "Bu hafta" (Program) ekranı
+- [x] Alt gezinme, özel tema ve görsel yenileme
+- [x] Yumuşak silme ve "Geri al"
+- [x] İlk birim ve widget testleri
+- [x] Kalıcı depolama (SQLite, Drift)
 - [ ] İstisna modeli (erteleme, iptal) ve tekrar eden ders mantığı
+- [ ] Meet linkini doğrudan açma (`url_launcher`)
 - [ ] Bildirimler ve paylaş menüsü
 - [ ] TestFlight ve ilk yayın (yerel sürüm)
 - [ ] Sunucu ve cihazlar arası senkron
@@ -66,6 +81,36 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 - [ ] Öğrenci tarafı (takvim aboneliği, tek bağlantı sayfası, saat seçme bağlantısı)
 
 ## Haftalık rapor
+
+### Hafta 4
+
+**Yapılanlar**
+
+- Drift ile SQLite kalıcı depolama eklendi: `students` ve `lesson_rules` tabloları, UUID birincil anahtar, `updatedAt` ve `deletedAt` alanları.
+- `DriftStudentRepository` ve `DriftLessonRuleRepository` mevcut sözleşmeleri yerine getiriyor. Ekranlarda hiçbir değişiklik gerekmedi; yalnızca `providers.dart` içindeki iki provider değişti.
+- `databaseProvider`: uygulama boyunca tek veritabanı bağlantısı, kapanırken bağlantıyı kapatıyor.
+- Zamanlar metin olarak saklanıyor, böylece UTC bilgisi okurken kaybolmuyor (test ile doğrulandı).
+- Yabancı anahtar kontrolü açıldı (`PRAGMA foreign_keys = ON`).
+- Örnek veri yükleyici, ilk öğrenciyi listedeki sıraya güvenmek yerine eklerken dönen kayıttan alıyor.
+- Yeni testler: Drift repository'leri için bellek içi veritabanıyla 5 test (alanların korunması, sıra, yumuşak silme ve geri alma, ders kuralı, yabancı anahtar). Widget testi de bellek içi veritabanıyla çalışıyor. Toplam 13 test geçiyor.
+- Simülatörde doğrulandı: veri eklendikten sonra uygulama yeniden başlatılınca kayıtlar duruyor.
+
+**Öğrenilenler**
+
+- Drift'te tablo sınıfı, kod üretimi (`build_runner`) ve `part` dosyası.
+- Model ile veritabanı satırını ayırmak (`Student` / `StudentRow`) ve aralarında dönüştürme.
+- Provider override ile testte gerçek veritabanı yerine bellek içi veritabanı kullanmak.
+- `schemaVersion` ve migration'ın neden önemli olduğu.
+
+**Açık konular**
+
+- Örnek veri tek tek ekleniyor; yükleme yarıda kesilirse (uygulama kapanırsa) yarım veri kalabiliyor. Tek bir işlem (transaction) içine alınabilir.
+- Öğrenci silindiğinde ona ait ders kuralları veritabanında kalıyor (programda gizleniyor). Senkron öncesinde kuralların da `deletedAt` ile işaretlenmesi düşünülebilir.
+
+**Sonraki hafta**
+
+- `LessonException` modeli ve tablosu (şema sürümü 2, ilk migration).
+- Program ekranında tek seferlik erteleme ve iptal.
 
 ### Hafta 3
 
@@ -175,6 +220,21 @@ Flutter ve Xcode kurulu olmalı. Proje klasöründe:
 flutter pub get
 flutter run
 ```
+
+Veritabanı tabloları değişirse üretilen kodu yenilemek için:
+
+```
+dart run build_runner build
+```
+
+Testleri ve statik analizi çalıştırmak için:
+
+```
+flutter test
+flutter analyze
+```
+
+Boş uygulamada "Örnek verilerle doldur" düğmesi, deneme için uydurma öğrenci ve derslerle ekranları doldurur.
 
 ## Gizlilik
 
