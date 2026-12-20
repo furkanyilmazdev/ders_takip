@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/availability_slot.dart';
 import '../models/lesson_rule.dart';
 import '../models/student.dart';
+import 'availability_repository.dart';
 import 'database/app_database.dart';
+import 'drift_availability_repository.dart';
 import 'drift_lesson_rule_repository.dart';
 import 'drift_student_repository.dart';
 import 'lesson_rule_repository.dart';
@@ -27,6 +30,10 @@ final studentRepositoryProvider = Provider<StudentRepository>((ref) {
 
 final lessonRuleRepositoryProvider = Provider<LessonRuleRepository>((ref) {
   return DriftLessonRuleRepository(ref.watch(databaseProvider));
+});
+
+final availabilityRepositoryProvider = Provider<AvailabilityRepository>((ref) {
+  return DriftAvailabilityRepository(ref.watch(databaseProvider));
 });
 
 // --- Öğrenciler
@@ -109,4 +116,25 @@ class LessonRulesNotifier extends AsyncNotifier<List<LessonRule>> {
 final lessonRulesProvider =
     AsyncNotifierProvider<LessonRulesNotifier, List<LessonRule>>(
       LessonRulesNotifier.new,
+    );
+
+// --- Müsaitlik (haftalık açık slotlar)
+
+class AvailabilityNotifier extends AsyncNotifier<List<AvailabilitySlot>> {
+  @override
+  Future<List<AvailabilitySlot>> build() {
+    return ref.watch(availabilityRepositoryProvider).getAll();
+  }
+
+  /// Verilen slotları açar ya da kapatır, sonra durumu yeniden yükler.
+  Future<void> setOpen(List<SlotKey> keys, bool open) async {
+    final repo = ref.read(availabilityRepositoryProvider);
+    await repo.setOpen(keys, open);
+    state = AsyncData(await repo.getAll());
+  }
+}
+
+final availabilityProvider =
+    AsyncNotifierProvider<AvailabilityNotifier, List<AvailabilitySlot>>(
+      AvailabilityNotifier.new,
     );
