@@ -843,16 +843,396 @@ class LessonRulesCompanion extends UpdateCompanion<LessonRuleRow> {
   }
 }
 
+class $AvailabilitySlotsTable extends AvailabilitySlots
+    with TableInfo<$AvailabilitySlotsTable, AvailabilitySlotRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AvailabilitySlotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _weekdayMeta = const VerificationMeta(
+    'weekday',
+  );
+  @override
+  late final GeneratedColumn<int> weekday = GeneratedColumn<int>(
+    'weekday',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startMinutesMeta = const VerificationMeta(
+    'startMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> startMinutes = GeneratedColumn<int>(
+    'start_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    weekday,
+    startMinutes,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'availability_slots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AvailabilitySlotRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('weekday')) {
+      context.handle(
+        _weekdayMeta,
+        weekday.isAcceptableOrUnknown(data['weekday']!, _weekdayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weekdayMeta);
+    }
+    if (data.containsKey('start_minutes')) {
+      context.handle(
+        _startMinutesMeta,
+        startMinutes.isAcceptableOrUnknown(
+          data['start_minutes']!,
+          _startMinutesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_startMinutesMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {weekday, startMinutes},
+  ];
+  @override
+  AvailabilitySlotRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AvailabilitySlotRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      weekday: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weekday'],
+      )!,
+      startMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_minutes'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $AvailabilitySlotsTable createAlias(String alias) {
+    return $AvailabilitySlotsTable(attachedDatabase, alias);
+  }
+}
+
+class AvailabilitySlotRow extends DataClass
+    implements Insertable<AvailabilitySlotRow> {
+  final String id;
+  final int weekday;
+  final int startMinutes;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const AvailabilitySlotRow({
+    required this.id,
+    required this.weekday,
+    required this.startMinutes,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['weekday'] = Variable<int>(weekday);
+    map['start_minutes'] = Variable<int>(startMinutes);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  AvailabilitySlotsCompanion toCompanion(bool nullToAbsent) {
+    return AvailabilitySlotsCompanion(
+      id: Value(id),
+      weekday: Value(weekday),
+      startMinutes: Value(startMinutes),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory AvailabilitySlotRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AvailabilitySlotRow(
+      id: serializer.fromJson<String>(json['id']),
+      weekday: serializer.fromJson<int>(json['weekday']),
+      startMinutes: serializer.fromJson<int>(json['startMinutes']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'weekday': serializer.toJson<int>(weekday),
+      'startMinutes': serializer.toJson<int>(startMinutes),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  AvailabilitySlotRow copyWith({
+    String? id,
+    int? weekday,
+    int? startMinutes,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => AvailabilitySlotRow(
+    id: id ?? this.id,
+    weekday: weekday ?? this.weekday,
+    startMinutes: startMinutes ?? this.startMinutes,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  AvailabilitySlotRow copyWithCompanion(AvailabilitySlotsCompanion data) {
+    return AvailabilitySlotRow(
+      id: data.id.present ? data.id.value : this.id,
+      weekday: data.weekday.present ? data.weekday.value : this.weekday,
+      startMinutes: data.startMinutes.present
+          ? data.startMinutes.value
+          : this.startMinutes,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AvailabilitySlotRow(')
+          ..write('id: $id, ')
+          ..write('weekday: $weekday, ')
+          ..write('startMinutes: $startMinutes, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, weekday, startMinutes, updatedAt, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AvailabilitySlotRow &&
+          other.id == this.id &&
+          other.weekday == this.weekday &&
+          other.startMinutes == this.startMinutes &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class AvailabilitySlotsCompanion extends UpdateCompanion<AvailabilitySlotRow> {
+  final Value<String> id;
+  final Value<int> weekday;
+  final Value<int> startMinutes;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const AvailabilitySlotsCompanion({
+    this.id = const Value.absent(),
+    this.weekday = const Value.absent(),
+    this.startMinutes = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AvailabilitySlotsCompanion.insert({
+    required String id,
+    required int weekday,
+    required int startMinutes,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       weekday = Value(weekday),
+       startMinutes = Value(startMinutes),
+       updatedAt = Value(updatedAt);
+  static Insertable<AvailabilitySlotRow> custom({
+    Expression<String>? id,
+    Expression<int>? weekday,
+    Expression<int>? startMinutes,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (weekday != null) 'weekday': weekday,
+      if (startMinutes != null) 'start_minutes': startMinutes,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AvailabilitySlotsCompanion copyWith({
+    Value<String>? id,
+    Value<int>? weekday,
+    Value<int>? startMinutes,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return AvailabilitySlotsCompanion(
+      id: id ?? this.id,
+      weekday: weekday ?? this.weekday,
+      startMinutes: startMinutes ?? this.startMinutes,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (weekday.present) {
+      map['weekday'] = Variable<int>(weekday.value);
+    }
+    if (startMinutes.present) {
+      map['start_minutes'] = Variable<int>(startMinutes.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AvailabilitySlotsCompanion(')
+          ..write('id: $id, ')
+          ..write('weekday: $weekday, ')
+          ..write('startMinutes: $startMinutes, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $StudentsTable students = $StudentsTable(this);
   late final $LessonRulesTable lessonRules = $LessonRulesTable(this);
+  late final $AvailabilitySlotsTable availabilitySlots =
+      $AvailabilitySlotsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [students, lessonRules];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    students,
+    lessonRules,
+    availabilitySlots,
+  ];
   @override
   DriftDatabaseOptions get options =>
       const DriftDatabaseOptions(storeDateTimeAsText: true);
@@ -1514,6 +1894,232 @@ typedef $$LessonRulesTableProcessedTableManager =
       LessonRuleRow,
       PrefetchHooks Function({bool studentId})
     >;
+typedef $$AvailabilitySlotsTableCreateCompanionBuilder =
+    AvailabilitySlotsCompanion Function({
+      required String id,
+      required int weekday,
+      required int startMinutes,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$AvailabilitySlotsTableUpdateCompanionBuilder =
+    AvailabilitySlotsCompanion Function({
+      Value<String> id,
+      Value<int> weekday,
+      Value<int> startMinutes,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$AvailabilitySlotsTableFilterComposer
+    extends Composer<_$AppDatabase, $AvailabilitySlotsTable> {
+  $$AvailabilitySlotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weekday => $composableBuilder(
+    column: $table.weekday,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startMinutes => $composableBuilder(
+    column: $table.startMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AvailabilitySlotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AvailabilitySlotsTable> {
+  $$AvailabilitySlotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weekday => $composableBuilder(
+    column: $table.weekday,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startMinutes => $composableBuilder(
+    column: $table.startMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AvailabilitySlotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AvailabilitySlotsTable> {
+  $$AvailabilitySlotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get weekday =>
+      $composableBuilder(column: $table.weekday, builder: (column) => column);
+
+  GeneratedColumn<int> get startMinutes => $composableBuilder(
+    column: $table.startMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$AvailabilitySlotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AvailabilitySlotsTable,
+          AvailabilitySlotRow,
+          $$AvailabilitySlotsTableFilterComposer,
+          $$AvailabilitySlotsTableOrderingComposer,
+          $$AvailabilitySlotsTableAnnotationComposer,
+          $$AvailabilitySlotsTableCreateCompanionBuilder,
+          $$AvailabilitySlotsTableUpdateCompanionBuilder,
+          (
+            AvailabilitySlotRow,
+            BaseReferences<
+              _$AppDatabase,
+              $AvailabilitySlotsTable,
+              AvailabilitySlotRow
+            >,
+          ),
+          AvailabilitySlotRow,
+          PrefetchHooks Function()
+        > {
+  $$AvailabilitySlotsTableTableManager(
+    _$AppDatabase db,
+    $AvailabilitySlotsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AvailabilitySlotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AvailabilitySlotsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AvailabilitySlotsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> weekday = const Value.absent(),
+                Value<int> startMinutes = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AvailabilitySlotsCompanion(
+                id: id,
+                weekday: weekday,
+                startMinutes: startMinutes,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int weekday,
+                required int startMinutes,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AvailabilitySlotsCompanion.insert(
+                id: id,
+                weekday: weekday,
+                startMinutes: startMinutes,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AvailabilitySlotsTable, AvailabilitySlotRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AvailabilitySlotsTable,
+                    AvailabilitySlotRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AvailabilitySlotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AvailabilitySlotsTable,
+      AvailabilitySlotRow,
+      $$AvailabilitySlotsTableFilterComposer,
+      $$AvailabilitySlotsTableOrderingComposer,
+      $$AvailabilitySlotsTableAnnotationComposer,
+      $$AvailabilitySlotsTableCreateCompanionBuilder,
+      $$AvailabilitySlotsTableUpdateCompanionBuilder,
+      (
+        AvailabilitySlotRow,
+        BaseReferences<
+          _$AppDatabase,
+          $AvailabilitySlotsTable,
+          AvailabilitySlotRow
+        >,
+      ),
+      AvailabilitySlotRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1522,4 +2128,6 @@ class $AppDatabaseManager {
       $$StudentsTableTableManager(_db, _db.students);
   $$LessonRulesTableTableManager get lessonRules =>
       $$LessonRulesTableTableManager(_db, _db.lessonRules);
+  $$AvailabilitySlotsTableTableManager get availabilitySlots =>
+      $$AvailabilitySlotsTableTableManager(_db, _db.availabilitySlots);
 }
