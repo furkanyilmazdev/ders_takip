@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/providers.dart';
@@ -15,6 +16,33 @@ const double _rowHeight = 32;
 
 /// Soldaki saat etiketleri sütununun genişliği.
 const double _timeColumnWidth = 52;
+
+/// Yalnızca hâlâ kayıtlı öğrencilerin dersleri; tablo ve paylaşım ortak kullanır.
+List<LessonRule> _activeRules(WidgetRef ref) {
+  final rules = ref.read(lessonRulesProvider).value ?? const <LessonRule>[];
+  final students = ref.read(studentsProvider).value ?? const <Student>[];
+  final ids = {for (final s in students) s.id};
+  return rules.where((r) => ids.contains(r.studentId)).toList();
+}
+
+/// Müsait ve ders olmayan saatleri aralık metni olarak panoya kopyalar.
+Future<void> shareFreeSlots(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final slots =
+      ref.read(availabilityProvider).value ?? const <AvailabilitySlot>[];
+  final text = formatShareText(freeRanges(slots, _activeRules(ref)));
+  if (text != null) await Clipboard.setData(ClipboardData(text: text));
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        text == null
+            ? 'Paylaşılacak boş saat yok'
+            : 'Boş saatler panoya kopyalandı',
+      ),
+    ),
+  );
+}
 
 /// Haftalık müsaitlik tablosu: 7 gün sütunu × 30 dakikalık satırlar
 /// (08:00–23:00). Kutuya dokunmak ya da kutular üzerinde sürüklemek
@@ -60,12 +88,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
 
   /// Yalnızca hâlâ kayıtlı öğrencilerin dersleri kutuyu doldurur
   /// (haftalık ekrandaki gibi; silinmiş öğrencinin dersi yok sayılır).
-  List<LessonRule> get _rules {
-    final rules = ref.read(lessonRulesProvider).value ?? const <LessonRule>[];
-    final students = ref.read(studentsProvider).value ?? const <Student>[];
-    final ids = {for (final s in students) s.id};
-    return rules.where((r) => ids.contains(r.studentId)).toList();
-  }
+  List<LessonRule> get _rules => _activeRules(ref);
 
   Set<SlotKey> get _openKeys => {
     for (final s in ref.read(availabilityProvider).value ?? const [])

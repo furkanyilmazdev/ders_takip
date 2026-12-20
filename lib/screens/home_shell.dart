@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/providers.dart';
 
+import 'availability_screen.dart';
 import 'students_screen.dart';
 import 'week_screen.dart';
 
-/// Uygulamanın iskeleti: alt gezinme çubuğu ve iki sekme.
+/// Uygulamanın iskeleti: alt gezinme çubuğu ve üç sekme.
 /// IndexedStack sayesinde sekme değişince ekranların durumu (ör. hangi
 /// haftaya bakıldığı) kaybolmaz.
 class HomeShell extends ConsumerStatefulWidget {
@@ -27,7 +28,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const [WeekScreen(), StudentsScreen()],
+        children: const [WeekScreen(), StudentsScreen(), AvailabilityScreen()],
       ),
       floatingActionButton: _index == 0
           ? (!hasStudents
@@ -38,11 +39,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                     icon: const Icon(Icons.add),
                     label: const Text('Ders ekle'),
                   ))
-          : FloatingActionButton.extended(
+          : _index == 1
+          ? FloatingActionButton.extended(
               heroTag: 'add-student',
               onPressed: () => showAddStudentFlow(context, ref),
               icon: const Icon(Icons.person_add_alt_1),
               label: const Text('Öğrenci ekle'),
+            )
+          : FloatingActionButton.extended(
+              heroTag: 'share-free',
+              onPressed: () => shareFreeSlots(context, ref),
+              icon: const Icon(Icons.copy),
+              label: const Text('Boş saatleri paylaş'),
             ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
@@ -60,6 +68,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             icon: Icon(Icons.people_outline),
             selectedIcon: Icon(Icons.people),
             label: 'Öğrenciler',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.event_available_outlined),
+            selectedIcon: Icon(Icons.event_available),
+            label: 'Müsaitlik',
           ),
         ],
       ),
