@@ -5,6 +5,12 @@ import 'package:flutter/material.dart';
 class AppTheme {
   static const Color seed = Color(0xFF3D5AFE);
 
+  /// Müsaitlik tablosunda ders olan kutular (öğretmenin isteği: yeşil).
+  static const Color lessonSlotColor = Color(0xFF43A047);
+
+  /// Müsaitlik tablosunda müsait kutular: tohum renginin açık tonu.
+  static const Color openSlotColor = Color(0xFF8C9EFF);
+
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
