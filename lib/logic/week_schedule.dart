@@ -3,7 +3,11 @@ import '../models/lesson_rule.dart';
 
 /// Verilen günün içinde bulunduğu haftanın pazartesisi (saat 00:00).
 DateTime startOfWeek(DateTime day) {
-  return DateTime(day.year, day.month, day.day - (day.weekday - DateTime.monday));
+  return DateTime(
+    day.year,
+    day.month,
+    day.day - (day.weekday - DateTime.monday),
+  );
 }
 
 /// Kurallardan bir haftanın derslerini üretir, saate göre sıralar.
@@ -11,7 +15,10 @@ DateTime startOfWeek(DateTime day) {
 /// Tarih, bileşenlerinden (yıl, ay, gün, saat, dakika) kurulur; üzerine
 /// Duration eklenmez. Böylece yaz saati geçişlerinden etkilenmez.
 /// DateTime, taşan gün ve dakikaları kendisi düzeltir (ör. 32 Aralık -> 1 Ocak).
-List<LessonOccurrence> buildWeek(DateTime anyDayInWeek, List<LessonRule> rules) {
+List<LessonOccurrence> buildWeek(
+  DateTime anyDayInWeek,
+  List<LessonRule> rules,
+) {
   final monday = startOfWeek(anyDayInWeek);
   final result = <LessonOccurrence>[];
 
@@ -49,4 +56,21 @@ LessonOccurrence? findNextLesson(DateTime now, List<LessonRule> rules) {
     if (o.end.isAfter(now)) return o;
   }
   return null;
+}
+
+/// Yeni bir dersin, aynı gün mevcut derslerden biriyle saat olarak
+/// çakışıp çakışmadığını bulur. Biri bitince diğeri başlıyorsa
+/// (ör. 19:00–20:00 ve 20:00–21:00) bu çakışma sayılmaz.
+List<LessonRule> findConflicts(
+  List<LessonRule> rules, {
+  required int weekday,
+  required int startMinutes,
+  required int durationMinutes,
+}) {
+  final end = startMinutes + durationMinutes;
+  return rules.where((r) {
+    if (r.deletedAt != null || r.weekday != weekday) return false;
+    final rEnd = r.startMinutes + r.durationMinutes;
+    return startMinutes < rEnd && r.startMinutes < end;
+  }).toList()..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
 }

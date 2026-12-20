@@ -83,7 +83,8 @@ class StudentsScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                 sliver: SliverList.separated(
                   itemCount: list.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 8),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final student = list[index];
                     final studentRules = rules
@@ -120,7 +121,7 @@ class _StudentTile extends ConsumerWidget {
         padding: const EdgeInsets.only(right: 24),
         decoration: BoxDecoration(
           color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
       ),
@@ -142,7 +143,10 @@ class _StudentTile extends ConsumerWidget {
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 6,
+          ),
           leading: StudentAvatar(student: student, radius: 22),
           title: Text(
             student.name,
@@ -244,13 +248,18 @@ void _showStudentDetail(
               Text(
                 'Bu öğrenci için henüz ders kuralı yok. '
                 '"Bu Hafta" sekmesinden ekleyebilirsin.',
-                style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                style: text.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             for (final r in sorted)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(12),
@@ -284,7 +293,9 @@ void _showStudentDetail(
               Text(
                 'Meet linki eklenmemiş.',
                 textAlign: TextAlign.center,
-                style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                style: text.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
           ],
         ),

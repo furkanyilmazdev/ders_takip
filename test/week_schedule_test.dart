@@ -57,4 +57,53 @@ void main() {
     final next = findNextLesson(DateTime(2026, 12, 4, 21, 0), [rule]);
     expect(next!.start, DateTime(2026, 12, 11, 19, 0));
   });
+
+  group('findConflicts', () {
+    final existing = LessonRule(
+      studentId: 's1',
+      weekday: DateTime.tuesday,
+      startMinutes: 19 * 60,
+      durationMinutes: 60,
+    );
+
+    test('Üst üste binen ders çakışma sayılır', () {
+      final c = findConflicts(
+        [existing],
+        weekday: DateTime.tuesday,
+        startMinutes: 19 * 60 + 30,
+        durationMinutes: 60,
+      );
+      expect(c, [existing]);
+    });
+
+    test('Biri bitince başlayan ders çakışma değildir', () {
+      final c = findConflicts(
+        [existing],
+        weekday: DateTime.tuesday,
+        startMinutes: 20 * 60,
+        durationMinutes: 60,
+      );
+      expect(c, isEmpty);
+    });
+
+    test('Başka gündeki ve silinmiş dersler dikkate alınmaz', () {
+      final deleted = existing.copyWith(deletedAt: DateTime.now());
+      final c = findConflicts(
+        [deleted],
+        weekday: DateTime.tuesday,
+        startMinutes: 19 * 60,
+        durationMinutes: 60,
+      );
+      expect(c, isEmpty);
+      expect(
+        findConflicts(
+          [existing],
+          weekday: DateTime.wednesday,
+          startMinutes: 19 * 60,
+          durationMinutes: 60,
+        ),
+        isEmpty,
+      );
+    });
+  });
 }

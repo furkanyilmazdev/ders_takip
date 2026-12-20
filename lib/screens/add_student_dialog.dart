@@ -34,7 +34,10 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
     });
     if (_nameError != null || _linkError != null) return;
 
-    Navigator.pop<(String, String?)>(context, (name, link.isEmpty ? null : link));
+    Navigator.pop<(String, String?)>(context, (
+      name,
+      link.isEmpty ? null : link,
+    ));
   }
 
   @override
@@ -53,7 +56,6 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
             decoration: InputDecoration(
               labelText: 'Ad',
               prefixIcon: const Icon(Icons.person_outline),
-              border: const OutlineInputBorder(),
               errorText: _nameError,
             ),
           ),
@@ -66,7 +68,6 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
               labelText: 'Meet linki (isteğe bağlı)',
               hintText: 'https://meet.google.com/...',
               prefixIcon: const Icon(Icons.videocam_outlined),
-              border: const OutlineInputBorder(),
               errorText: _linkError,
             ),
             onSubmitted: (_) => _submit(),

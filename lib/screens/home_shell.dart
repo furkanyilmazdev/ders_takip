@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/providers.dart';
+
 import 'students_screen.dart';
 import 'week_screen.dart';
 
@@ -19,18 +21,23 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    // Öğrenci yokken "Ders ekle" düğmesi işe yaramaz ve boş ekran
+    // mesajının üstüne biner; o yüzden gizlenir.
+    final hasStudents = (ref.watch(studentsProvider).value ?? []).isNotEmpty;
     return Scaffold(
       body: IndexedStack(
         index: _index,
         children: const [WeekScreen(), StudentsScreen()],
       ),
       floatingActionButton: _index == 0
-          ? FloatingActionButton.extended(
-              heroTag: 'add-lesson',
-              onPressed: () => showAddLessonFlow(context, ref),
-              icon: const Icon(Icons.add),
-              label: const Text('Ders ekle'),
-            )
+          ? (!hasStudents
+                ? null
+                : FloatingActionButton.extended(
+                    heroTag: 'add-lesson',
+                    onPressed: () => showAddLessonFlow(context, ref),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Ders ekle'),
+                  ))
           : FloatingActionButton.extended(
               heroTag: 'add-student',
               onPressed: () => showAddStudentFlow(context, ref),

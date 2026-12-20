@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../logic/week_schedule.dart';
+import '../models/lesson_rule.dart';
 import '../models/student.dart';
 import '../theme/app_theme.dart';
 import '../utils/turkish_format.dart';
@@ -9,9 +11,16 @@ typedef LessonDraft = (String, int, int, int);
 
 /// Haftalık tekrar eden ders kuralı ekleme formu (alt sayfa).
 class AddLessonSheet extends StatefulWidget {
-  const AddLessonSheet({super.key, required this.students});
+  const AddLessonSheet({
+    super.key,
+    required this.students,
+    this.existingRules = const [],
+  });
 
   final List<Student> students;
+
+  /// Çakışma kontrolü için mevcut haftalık dersler.
+  final List<LessonRule> existingRules;
 
   @override
   State<AddLessonSheet> createState() => _AddLessonSheetState();
@@ -26,7 +35,10 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
   Future<void> _pickTime() async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: _startMinutes ~/ 60, minute: _startMinutes % 60),
+      initialTime: TimeOfDay(
+        hour: _startMinutes ~/ 60,
+        minute: _startMinutes % 60,
+      ),
       helpText: 'Ders saati',
       cancelText: 'Vazgeç',
       confirmText: 'Tamam',
@@ -53,6 +65,13 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
       orElse: () => widget.students.first,
     );
     final accent = colorForStudentId(selected.id);
+    final conflicts = findConflicts(
+      widget.existingRules,
+      weekday: _weekday,
+      startMinutes: _startMinutes,
+      durationMinutes: _duration,
+    );
+    final nameById = {for (final s in widget.students) s.id: s.name};
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -152,18 +171,62 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
                     'Her ${weekdayName(_weekday)} '
                     '${formatMinutes(_startMinutes)} – '
                     '${formatMinutes(_startMinutes + _duration)}',
-                    style: const TextStyle(fontWeight: FontWeight.w600, height: 1.4),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
+          // Çakışma uyarısı: kaydetmeyi engellemez, sadece bilgilendirir.
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            child: conflicts.isEmpty
+                ? const SizedBox(width: double.infinity)
+                : Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: scheme.errorContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          color: scheme.onErrorContainer,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Bu saatte başka ders var:\n'
+                            '${conflicts.map((r) => '${nameById[r.studentId] ?? 'Silinmiş öğrenci'} · '
+                                '${formatMinutes(r.startMinutes)}–'
+                                '${formatMinutes(r.startMinutes + r.durationMinutes)}').join('\n')}',
+                            style: TextStyle(
+                              color: scheme.onErrorContainer,
+                              fontWeight: FontWeight.w600,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: _save,
-            icon: const Icon(Icons.check),
-            label: const Text('Dersi kaydet'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            icon: Icon(conflicts.isEmpty ? Icons.check : Icons.warning_amber),
+            label: Text(conflicts.isEmpty ? 'Dersi kaydet' : 'Yine de kaydet'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
           ),
         ],
       ),

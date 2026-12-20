@@ -8,6 +8,7 @@ class EmptyState extends StatelessWidget {
     required this.title,
     required this.message,
     this.action,
+    this.compact = false,
   });
 
   final IconData icon;
@@ -15,24 +16,45 @@ class EmptyState extends StatelessWidget {
   final String message;
   final Widget? action;
 
+  /// Başka içeriklerin altında gösterilirken daha az yer kaplar.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+        padding: EdgeInsets.symmetric(
+          horizontal: 32,
+          vertical: compact ? 24 : 48,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 96,
-              height: 96,
+              width: compact ? 80 : 96,
+              height: compact ? 80 : 96,
               decoration: BoxDecoration(
-                color: scheme.primaryContainer,
                 shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [scheme.primaryContainer, scheme.tertiaryContainer],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: scheme.primary.withValues(alpha: 0.18),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
               ),
-              child: Icon(icon, size: 44, color: scheme.onPrimaryContainer),
+              child: Icon(
+                icon,
+                size: compact ? 36 : 44,
+                color: scheme.onPrimaryContainer,
+              ),
             ),
             const SizedBox(height: 20),
             Text(
