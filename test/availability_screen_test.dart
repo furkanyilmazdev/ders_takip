@@ -145,4 +145,30 @@ void main() {
     expect(t.takeException(), isNull);
     expect(find.bySemanticsLabel('Salı 18:00 ders: Elif'), findsOneWidget);
   });
+
+  testWidgets('Silinmiş öğrencinin dersi kutuyu doldurmaz', (t) async {
+    final elif = Student(name: 'Elif');
+    await DriftStudentRepository(db).add(elif);
+    await DriftLessonRuleRepository(db).add(
+      LessonRule(
+        studentId: elif.id,
+        weekday: 2,
+        startMinutes: 1080,
+        durationMinutes: 60,
+      ),
+    );
+    await DriftStudentRepository(db)
+        .update(elif.copyWith(deletedAt: DateTime.now().toUtc()));
+    await pumpScreen(t);
+
+    expect(find.bySemanticsLabel('Salı 18:00 kapalı'), findsOneWidget);
+    final from = t.getCenter(find.bySemanticsLabel('Salı 17:30 kapalı'));
+    final to = t.getCenter(find.bySemanticsLabel('Salı 18:30 kapalı'));
+    await t.dragFrom(from, to - from);
+    await t.pumpAndSettle();
+    final keys = (await DriftAvailabilityRepository(
+      db,
+    ).getAll()).map((s) => s.startMinutes).toSet();
+    expect(keys, {1050, 1080, 1110});
+  });
 }

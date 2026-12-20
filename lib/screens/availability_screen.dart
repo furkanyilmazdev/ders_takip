@@ -58,8 +58,14 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     super.dispose();
   }
 
-  List<LessonRule> get _rules =>
-      ref.read(lessonRulesProvider).value ?? const <LessonRule>[];
+  /// Yalnızca hâlâ kayıtlı öğrencilerin dersleri kutuyu doldurur
+  /// (haftalık ekrandaki gibi; silinmiş öğrencinin dersi yok sayılır).
+  List<LessonRule> get _rules {
+    final rules = ref.read(lessonRulesProvider).value ?? const <LessonRule>[];
+    final students = ref.read(studentsProvider).value ?? const <Student>[];
+    final ids = {for (final s in students) s.id};
+    return rules.where((r) => ids.contains(r.studentId)).toList();
+  }
 
   Set<SlotKey> get _openKeys => {
     for (final s in ref.read(availabilityProvider).value ?? const [])
