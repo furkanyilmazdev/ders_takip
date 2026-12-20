@@ -49,3 +49,4 @@ app.*.map.json
 
 # Superpowers brainstorm/plan workspace
 .superpowers/
+.claude/worktrees/
