@@ -656,10 +656,16 @@ class _DaySection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                formatDayMonth(date),
-                style: text.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
+              // Dar ekranda (ör. "Pazartesi 21 Aralık" + "Bugün") taşmasın diye
+              // tarih kısalabilir.
+              Flexible(
+                child: Text(
+                  formatDayMonth(date),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               if (isToday) ...[
