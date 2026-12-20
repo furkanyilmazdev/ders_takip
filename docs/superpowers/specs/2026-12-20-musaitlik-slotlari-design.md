@@ -165,3 +165,12 @@ yeniden müsait görünür.
 
 - Widget'ların iç yapısı, dosya içi düzen, test dosyası isimleri.
 - Tam renk tonları (temadaki mevcut renklerden).
+
+## Aşama B için notlar
+
+- Slot `id` her (gün, başlangıç) için rastgele uuid üretiliyor; iki cihaz
+  senkron olmadan aynı slotu oluşturursa benzersiz anahtarda çakışır. Aşama B
+  deterministik bir id kullanmalı (ör. uuid v5 ya da "gün-başlangıç") veya
+  doğal anahtar (gün, başlangıç) üzerinden birleştirmeli.
+- `getAll()` yalnızca silinmemiş satırları döndürür; senkron için silinmiş
+  (soft-deleted) satırları da içeren ayrı bir sorgu gerekir.

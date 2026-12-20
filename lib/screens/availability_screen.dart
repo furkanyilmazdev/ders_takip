@@ -27,6 +27,13 @@ List<LessonRule> _activeRules(WidgetRef ref) {
 
 /// Müsait ve ders olmayan saatleri aralık metni olarak panoya kopyalar.
 Future<void> shareFreeSlots(BuildContext context, WidgetRef ref) async {
+  // Veriler yarım yüklüyse (ör. öğrenciler gelmeden dersler) tüm dersler
+  // boş sayılırdı; hepsi yüklenmeden kopyalama yapılmaz.
+  if (!ref.read(availabilityProvider).hasValue ||
+      !ref.read(lessonRulesProvider).hasValue ||
+      !ref.read(studentsProvider).hasValue) {
+    return;
+  }
   final messenger = ScaffoldMessenger.of(context);
   final slots =
       ref.read(availabilityProvider).value ?? const <AvailabilitySlot>[];
@@ -95,16 +102,28 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
       if (s.deletedAt == null) s.key,
   };
 
-  /// Yerel konumdaki hücre (sütun, satır); tablonun dışı en yakın hücreye
-  /// sabitlenir.
+  /// Yerel konumdaki hücre (sütun, satır); tablonun dışı ve ekranda görünen
+  /// alanın dışı (kaydırılmış tabloda) en yakın görünür hücreye sabitlenir.
   (int, int) _cellAt(Offset local) {
     final col = (local.dx / _cellWidth).floor().clamp(0, 6);
-    final row = (local.dy / _rowHeight).floor().clamp(
-      0,
-      _slotStarts.length - 1,
-    );
+    var minRow = 0;
+    var maxRow = _slotStarts.length - 1;
+    if (_scroll.hasClients) {
+      final pos = _scroll.position;
+      minRow = (pos.pixels / _rowHeight).floor().clamp(0, maxRow);
+      maxRow = ((pos.pixels + pos.viewportDimension - 1) / _rowHeight)
+          .floor()
+          .clamp(minRow, maxRow);
+    }
+    final row = (local.dy / _rowHeight).floor().clamp(minRow, maxRow);
     return (col, row);
   }
+
+  /// Kutunun ekranda görünen müsaitlik durumu: boyanıp henüz kaydedilmemiş
+  /// kutular boyama durumunu, diğerleri kayıtlı durumu gösterir.
+  bool _shownOpen(SlotKey key, Set<SlotKey> open) => _pending.contains(key)
+      ? _paintMode ?? open.contains(key)
+      : open.contains(key);
 
   SlotKey _keyOf((int, int) cell) =>
       (weekday: cell.$1 + 1, startMinutes: _slotStarts[cell.$2]);
@@ -121,7 +140,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     }
     ref.read(availabilityProvider.notifier).setOpen([
       key,
-    ], !_openKeys.contains(key));
+    ], !_shownOpen(key, _openKeys));
   }
 
   void _showLesson(LessonRule lesson) {
@@ -150,12 +169,14 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     _dragId++;
     _dragging = true;
     _lastCell = cell;
+    // Karar, önceki boyamanın temizlenmesinden önce ekrandaki duruma göre verilir.
+    final wasOpen = _shownOpen(key, _openKeys);
     setState(() {
       _pending.clear();
       if (_isBusy(key)) {
         _paintMode = null;
       } else {
-        _paintMode = !_openKeys.contains(key);
+        _paintMode = !wasOpen;
         _pending.add(key);
       }
     });
@@ -391,9 +412,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
         );
       }
     } else {
-      final isOpen = _pending.contains(key)
-          ? _paintMode ?? open.contains(key)
-          : open.contains(key);
+      final isOpen = _shownOpen(key, open);
       label = isOpen ? '$prefix müsait' : '$prefix kapalı';
       color = isOpen
           ? AppTheme.openSlotColor

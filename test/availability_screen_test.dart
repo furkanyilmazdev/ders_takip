@@ -171,4 +171,43 @@ void main() {
     ).getAll()).map((s) => s.startMinutes).toSet();
     expect(keys, {1050, 1080, 1110});
   });
+
+  testWidgets(
+    'Kayıt bitmeden dokunulan boyalı kutu ekrandaki duruma göre kapanır',
+    (t) async {
+      await pumpScreen(t);
+      final from = t.getCenter(find.bySemanticsLabel('Salı 17:00 kapalı'));
+      final to = t.getCenter(find.bySemanticsLabel('Salı 18:00 kapalı'));
+      // Kayıt tamamlanmadan (pumpAndSettle yok) boyalı kutuya dokun.
+      final middle = t.getCenter(find.bySemanticsLabel('Salı 17:30 kapalı'));
+      await t.dragFrom(from, to - from);
+      await t.tapAt(middle);
+      await t.pumpAndSettle();
+      final keys = (await DriftAvailabilityRepository(
+        db,
+      ).getAll()).where((s) => s.deletedAt == null).map((s) => s.startMinutes);
+      expect(keys.toSet(), {1020, 1080});
+      expect(find.bySemanticsLabel('Salı 17:30 kapalı'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Kaydırılmış tabloda görünür alanın üstüne sürüklemek gizli kutuları boyamaz',
+    (t) async {
+      await pumpScreen(t);
+      t.view.physicalSize = const Size(1200, 1200);
+      await t.pumpAndSettle();
+      await t.drag(find.text('12:00'), const Offset(0, -300));
+      await t.pumpAndSettle();
+      // Kaydırma 300: ilk görünen satır 12:30 (750 dk).
+      final from = t.getCenter(find.bySemanticsLabel('Pazartesi 15:00 kapalı'));
+      await t.dragFrom(from, const Offset(0, -500));
+      await t.pumpAndSettle();
+      final keys = (await DriftAvailabilityRepository(
+        db,
+      ).getAll()).map((s) => s.startMinutes);
+      expect(keys, isNotEmpty);
+      expect(keys.where((m) => m < 750), isEmpty);
+    },
+  );
 }
