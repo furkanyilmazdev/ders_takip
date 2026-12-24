@@ -6,7 +6,7 @@ import '../data/sample_data.dart';
 import '../models/lesson_rule.dart';
 import '../models/student.dart';
 import '../theme/app_theme.dart';
-import '../utils/clipboard.dart';
+import '../utils/meet_link.dart';
 import '../utils/turkish_format.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/page_title.dart';
@@ -179,9 +179,9 @@ class _StudentTile extends ConsumerWidget {
                   Icon(Icons.chevron_right, color: scheme.onSurfaceVariant)
                 else
                   IconButton(
-                    tooltip: 'Meet linkini kopyala',
+                    tooltip: 'Meet dersini aç',
                     icon: const Icon(Icons.videocam_outlined),
-                    onPressed: () => copyMeetLink(context, link),
+                    onPressed: () => openMeetLink(context, link),
                   ),
               ],
             ),
@@ -329,13 +329,19 @@ void _showStudentDetail(
                 ),
               ),
             const SizedBox(height: 12),
-            if (link != null)
+            if (link != null) ...[
               FilledButton.icon(
+                onPressed: () => openMeetLink(context, link),
+                icon: const Icon(Icons.videocam_outlined),
+                label: const Text('Meet dersini aç'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
                 onPressed: () => copyMeetLink(context, link),
                 icon: const Icon(Icons.copy),
                 label: const Text('Meet linkini kopyala'),
-              )
-            else
+              ),
+            ] else
               Text(
                 'Meet linki eklenmemiş.',
                 textAlign: TextAlign.center,

@@ -12,7 +12,7 @@ import '../models/lesson_occurrence.dart';
 import '../models/lesson_rule.dart';
 import '../models/student.dart';
 import '../theme/app_theme.dart';
-import '../utils/clipboard.dart';
+import '../utils/meet_link.dart';
 import '../utils/turkish_format.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/page_title.dart';
@@ -283,14 +283,14 @@ class _NextLessonCard extends StatelessWidget {
           ),
           if (link != null)
             IconButton.filled(
-              tooltip: 'Meet linkini kopyala',
+              tooltip: 'Meet dersini aç',
               style: IconButton.styleFrom(
                 backgroundColor: AppTheme.ink,
                 foregroundColor: Colors.white,
                 minimumSize: const Size.square(52),
               ),
               icon: const Icon(Icons.videocam_outlined),
-              onPressed: () => copyMeetLink(context, link),
+              onPressed: () => openMeetLink(context, link),
             ),
         ],
       ),
@@ -665,9 +665,9 @@ class _LessonCard extends ConsumerWidget {
           ),
           if (link != null && !isCancelled)
             IconButton(
-              tooltip: 'Meet linkini kopyala',
+              tooltip: 'Meet dersini aç',
               icon: Icon(Icons.videocam_outlined, color: fg),
-              onPressed: () => copyMeetLink(context, link),
+              onPressed: () => openMeetLink(context, link),
             ),
           PopupMenuButton<VoidCallback>(
             tooltip: 'Seçenekler',

@@ -21,7 +21,7 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 - **İstisna yönetimi** *(uygulandı)*: Tek seferlik erteleme ve iptaller kuralı bozmadan işlenir; iptal edilen derse sonradan telafi saati verilebilir.
 - **Müsaitlik** *(uygulandı)*: Haftalık boş saatler 30 dakikalık kutularla işaretlenir ve metin olarak kopyalanır. Ders olan saatler paylaşıma girmez.
 - **Hatırlatmalar** *(planlanan)*: Ders günü, ders öncesi hazırlık ve haftalık programı sisteme girme bildirimi.
-- **Hızlı iletişim** *(kısmen: Meet linki tek dokunuşla kopyalanıyor)*: Meet bağlantısına tek dokunuşla erişim, değişiklikte öğrenciye gidecek mesajın hazır taslak olarak paylaşılması.
+- **Hızlı iletişim** *(kısmen: Meet linki tek dokunuşla açılıyor)*: Meet bağlantısına tek dokunuşla erişim, değişiklikte öğrenciye gidecek mesajın hazır taslak olarak paylaşılması.
 - **Ders notu ve hazırlık listesi** *(planlanan)*: Her ders için kısa not ve kontrol listesi.
 
 ## Teknolojiler ve nedenleri
@@ -36,7 +36,7 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 | `flutter_test` | Kullanılıyor | Haftalık program mantığı ve repository için birim testleri, uygulama için widget testi. |
 | SQLite (Drift) | Kullanılıyor | Veri cihazda kalıcı tutulur, internet olmadan çalışır. İlişkisel yapı öğrenci, ders kuralı ve istisna ilişkileri için uygun. |
 | Yerel bildirimler, iOS paylaş menüsü | Planlanan | Sunucusuz hatırlatma ve WhatsApp'a mesaj aktarma. |
-| `url_launcher` | Planlanan | Meet linkini kopyalamak yerine doğrudan açmak. |
+| `url_launcher` | Kullanılıyor | Meet linkini kopyalamak yerine doğrudan açmak; açılamazsa link panoya kopyalanır. |
 | FastAPI, PostgreSQL, Docker | Sonraki aşama | Cihazlar arası senkron. Kayıtlarda UUID, `updatedAt`, `deletedAt` alanları ve "son yazan kazanır" kuralı. |
 | Planlama agent'ı | Sonraki aşama | WhatsApp Business API üzerinden taslak mesaj üretimi, hoca onayıyla. |
 
@@ -52,7 +52,7 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
   - `lib/screens/`: ekranlar, diyaloglar ve alt sayfalar
   - `lib/widgets/`: tekrar kullanılan bileşenler (boş ekran, öğrenci avatarı)
   - `lib/theme/`: uygulama teması
-  - `lib/utils/`: yardımcılar (Türkçe tarih/saat biçimleme, pano)
+  - `lib/utils/`: yardımcılar (Türkçe tarih/saat biçimleme, Meet linki)
   - `test/`: birim ve widget testleri
 - **Sözleşme tabanlı veri erişimi:** `StudentRepository` ve `LessonRuleRepository` soyut sınıfları birer sözleşmedir. Bellek içi uygulama şimdilik onu yerine getirir, SQLite ve sunucu uygulamaları aynı sözleşmeyi yerine getirecek, ekranlar değişmeyecek.
 - **Kural ve tekil ders ayrımı:** Veritabanında yalnızca kural (`LessonRule`) tutulur; ekranda gösterilen tekil dersler (`LessonOccurrence`) kurallardan hesaplanır. Tek seferlik iptal ve ertelemeler (`LessonException`) ayrı tabloda durur ve bu hesaplamanın üzerine uygulanır.
@@ -75,7 +75,7 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 - [x] Kalıcı depolama (SQLite, Drift)
 - [x] Haftalık müsaitlik tablosu ve boş saatleri kopyalama
 - [x] İstisna modeli (tek seferlik erteleme ve iptal)
-- [ ] Meet linkini doğrudan açma (`url_launcher`)
+- [x] Meet linkini doğrudan açma (`url_launcher`)
 - [ ] Bildirimler ve paylaş menüsü
 - [ ] TestFlight ve ilk yayın (yerel sürüm)
 - [ ] Sunucu ve cihazlar arası senkron
