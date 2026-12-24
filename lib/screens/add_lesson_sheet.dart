@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../logic/availability.dart';
 import '../logic/week_schedule.dart';
+import '../models/lesson_exception.dart';
 import '../models/lesson_rule.dart';
 import '../models/student.dart';
 import '../theme/app_theme.dart';
 import '../utils/turkish_format.dart';
+import '../widgets/lesson_form.dart';
 
 /// Formun sonucu: (öğrenci id, gün, başlangıç dakikası, süre dakikası)
 typedef LessonDraft = (String, int, int, int);
@@ -15,12 +18,16 @@ class AddLessonSheet extends StatefulWidget {
     super.key,
     required this.students,
     this.existingRules = const [],
+    this.exceptions = const [],
   });
 
   final List<Student> students;
 
   /// Çakışma kontrolü için mevcut haftalık dersler.
   final List<LessonRule> existingRules;
+
+  /// Ertelenmiş derslerin yeni saatleri de çakışma sayılır.
+  final List<LessonException> exceptions;
 
   @override
   State<AddLessonSheet> createState() => _AddLessonSheetState();
@@ -33,22 +40,8 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
   int _duration = 60;
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(
-        hour: _startMinutes ~/ 60,
-        minute: _startMinutes % 60,
-      ),
-      helpText: 'Ders saati',
-      cancelText: 'Vazgeç',
-      confirmText: 'Tamam',
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
-    );
-    if (picked == null) return;
-    setState(() => _startMinutes = picked.hour * 60 + picked.minute);
+    final picked = await pickLessonTime(context, _startMinutes);
+    if (picked != null && mounted) setState(() => _startMinutes = picked);
   }
 
   void _save() {
@@ -71,6 +64,18 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
       startMinutes: _startMinutes,
       durationMinutes: _duration,
     );
+    final movedConflicts = findConflicts(
+      upcomingMovedLessons(
+        widget.existingRules,
+        widget.exceptions,
+        DateTime.now(),
+      ),
+      weekday: _weekday,
+      startMinutes: _startMinutes,
+      durationMinutes: _duration,
+    );
+    final movedDates = {for (final e in widget.exceptions) e.id: e.newDate};
+    final hasConflict = conflicts.isNotEmpty || movedConflicts.isNotEmpty;
     final nameById = {for (final s in widget.students) s.id: s.name};
 
     return SingleChildScrollView(
@@ -87,7 +92,7 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
           ),
           const SizedBox(height: 24),
 
-          const _Label('Öğrenci'),
+          const FormLabel('Öğrenci'),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -102,7 +107,7 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
           ),
           const SizedBox(height: 20),
 
-          const _Label('Gün'),
+          const FormLabel('Gün'),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -118,23 +123,11 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
           ),
           const SizedBox(height: 20),
 
-          const _Label('Saat'),
-          OutlinedButton.icon(
-            onPressed: _pickTime,
-            icon: const Icon(Icons.schedule),
-            label: Text(
-              formatMinutes(_startMinutes),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-            ),
-          ),
+          const FormLabel('Saat'),
+          LessonTimeButton(startMinutes: _startMinutes, onPressed: _pickTime),
           const SizedBox(height: 20),
 
-          const _Label('Süre'),
+          const FormLabel('Süre'),
           SegmentedButton<int>(
             showSelectedIcon: false,
             segments: const [
@@ -177,70 +170,32 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
               ],
             ),
           ),
-          // Çakışma uyarısı: kaydetmeyi engellemez, sadece bilgilendirir.
-          AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            child: conflicts.isEmpty
-                ? const SizedBox(width: double.infinity)
-                : Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(top: 12),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: scheme.errorContainer,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.warning_amber_rounded,
-                          color: scheme.onErrorContainer,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Bu saatte başka ders var:\n'
-                            '${conflicts.map((r) => '${nameById[r.studentId] ?? 'Silinmiş öğrenci'} · '
-                                '${formatMinutes(r.startMinutes)}–'
-                                '${formatMinutes(r.startMinutes + r.durationMinutes)}').join('\n')}',
-                            style: TextStyle(
-                              color: scheme.onErrorContainer,
-                              fontWeight: FontWeight.w600,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+          ConflictWarning(
+            lines: [
+              for (final r in conflicts)
+                '${nameById[r.studentId] ?? 'Silinmiş öğrenci'} · '
+                    '${formatMinutes(r.startMinutes)}–'
+                    '${formatMinutes(r.startMinutes + r.durationMinutes)}',
+              // Ertelenmiş ders tek seferliktir; hangi gün olduğu yazılır.
+              for (final r in movedConflicts)
+                '${nameById[r.studentId] ?? 'Silinmiş öğrenci'} · '
+                    '${formatDayMonth(movedDates[r.id]!)} '
+                    '${formatMinutes(r.startMinutes)}–'
+                    '${formatMinutes(r.startMinutes + r.durationMinutes)} '
+                    '(ertelenmiş)',
+            ],
           ),
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: _save,
-            icon: Icon(conflicts.isEmpty ? Icons.check : Icons.warning_amber),
-            label: Text(conflicts.isEmpty ? 'Dersi kaydet' : 'Yine de kaydet'),
+            icon: Icon(hasConflict ? Icons.warning_amber : Icons.check),
+            label: Text(hasConflict ? 'Yine de kaydet' : 'Dersi kaydet'),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
     );
   }
 }

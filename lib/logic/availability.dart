@@ -1,4 +1,5 @@
 import '../models/availability_slot.dart';
+import '../models/lesson_exception.dart';
 import '../models/lesson_rule.dart';
 import '../utils/turkish_format.dart';
 
@@ -29,6 +30,46 @@ LessonRule? lessonAt(List<LessonRule> rules, int weekday, int slotStart) {
     }
   }
   return best;
+}
+
+/// Taşınmış ve henüz bitmemiş dersler, yeni gün ve saatlerinde birer ders
+/// gibi. Tablo tarihsiz bir hafta olduğu için, paylaşılan metinde ders olan
+/// bir saat boş görünmesin diye bu saatler ders geçene kadar dolu sayılır.
+/// Dönen kuralların id'si istisnanın id'sidir. Dersin asıl saati ve iptal
+/// edilen saatler de dolu kalır, çünkü ders sonraki hafta sürer.
+List<LessonRule> upcomingMovedLessons(
+  List<LessonRule> rules,
+  List<LessonException> exceptions,
+  DateTime now,
+) {
+  final ruleById = {
+    for (final r in rules)
+      if (r.deletedAt == null) r.id: r,
+  };
+  final result = <LessonRule>[];
+  for (final e in exceptions) {
+    final rule = ruleById[e.ruleId];
+    final date = e.newDate;
+    if (e.deletedAt != null || rule == null || date == null) continue;
+    final end = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      0,
+      e.newStartMinutes! + rule.durationMinutes,
+    );
+    if (!end.isAfter(now)) continue;
+    result.add(
+      LessonRule(
+        id: e.id,
+        studentId: rule.studentId,
+        weekday: date.weekday,
+        startMinutes: e.newStartMinutes!,
+        durationMinutes: rule.durationMinutes,
+      ),
+    );
+  }
+  return result;
 }
 
 typedef FreeRange = ({int weekday, int startMinutes, int endMinutes});

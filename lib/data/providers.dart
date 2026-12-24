@@ -1,13 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/availability_slot.dart';
+import '../models/lesson_exception.dart';
 import '../models/lesson_rule.dart';
 import '../models/student.dart';
 import 'availability_repository.dart';
 import 'database/app_database.dart';
 import 'drift_availability_repository.dart';
+import 'drift_lesson_exception_repository.dart';
 import 'drift_lesson_rule_repository.dart';
 import 'drift_student_repository.dart';
+import 'lesson_exception_repository.dart';
 import 'lesson_rule_repository.dart';
 import 'student_repository.dart';
 
@@ -30,6 +33,12 @@ final studentRepositoryProvider = Provider<StudentRepository>((ref) {
 
 final lessonRuleRepositoryProvider = Provider<LessonRuleRepository>((ref) {
   return DriftLessonRuleRepository(ref.watch(databaseProvider));
+});
+
+final lessonExceptionRepositoryProvider = Provider<LessonExceptionRepository>((
+  ref,
+) {
+  return DriftLessonExceptionRepository(ref.watch(databaseProvider));
 });
 
 final availabilityRepositoryProvider = Provider<AvailabilityRepository>((ref) {
@@ -116,6 +125,30 @@ class LessonRulesNotifier extends AsyncNotifier<List<LessonRule>> {
 final lessonRulesProvider =
     AsyncNotifierProvider<LessonRulesNotifier, List<LessonRule>>(
       LessonRulesNotifier.new,
+    );
+
+// --- Ders istisnaları (tek seferlik erteleme ve iptal)
+
+class LessonExceptionsNotifier extends AsyncNotifier<List<LessonException>> {
+  @override
+  Future<List<LessonException>> build() {
+    return ref.watch(lessonExceptionRepositoryProvider).getAll();
+  }
+
+  Future<void> save(LessonException exception) async {
+    final repo = ref.read(lessonExceptionRepositoryProvider);
+    await repo.save(exception);
+    state = AsyncData(await repo.getAll());
+  }
+
+  /// İstisnayı geri alır; ders kuraldaki gün ve saatine döner.
+  Future<void> remove(LessonException exception) =>
+      save(exception.restamped(deleted: true));
+}
+
+final lessonExceptionsProvider =
+    AsyncNotifierProvider<LessonExceptionsNotifier, List<LessonException>>(
+      LessonExceptionsNotifier.new,
     );
 
 // --- Müsaitlik (haftalık açık slotlar)

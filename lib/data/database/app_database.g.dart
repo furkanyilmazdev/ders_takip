@@ -1217,6 +1217,487 @@ class AvailabilitySlotsCompanion extends UpdateCompanion<AvailabilitySlotRow> {
   }
 }
 
+class $LessonExceptionsTable extends LessonExceptions
+    with TableInfo<$LessonExceptionsTable, LessonExceptionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LessonExceptionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ruleIdMeta = const VerificationMeta('ruleId');
+  @override
+  late final GeneratedColumn<String> ruleId = GeneratedColumn<String>(
+    'rule_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES lesson_rules (id)',
+    ),
+  );
+  static const VerificationMeta _originalDateMeta = const VerificationMeta(
+    'originalDate',
+  );
+  @override
+  late final GeneratedColumn<String> originalDate = GeneratedColumn<String>(
+    'original_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _newDateMeta = const VerificationMeta(
+    'newDate',
+  );
+  @override
+  late final GeneratedColumn<String> newDate = GeneratedColumn<String>(
+    'new_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _newStartMinutesMeta = const VerificationMeta(
+    'newStartMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> newStartMinutes = GeneratedColumn<int>(
+    'new_start_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ruleId,
+    originalDate,
+    newDate,
+    newStartMinutes,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lesson_exceptions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LessonExceptionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('rule_id')) {
+      context.handle(
+        _ruleIdMeta,
+        ruleId.isAcceptableOrUnknown(data['rule_id']!, _ruleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ruleIdMeta);
+    }
+    if (data.containsKey('original_date')) {
+      context.handle(
+        _originalDateMeta,
+        originalDate.isAcceptableOrUnknown(
+          data['original_date']!,
+          _originalDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_originalDateMeta);
+    }
+    if (data.containsKey('new_date')) {
+      context.handle(
+        _newDateMeta,
+        newDate.isAcceptableOrUnknown(data['new_date']!, _newDateMeta),
+      );
+    }
+    if (data.containsKey('new_start_minutes')) {
+      context.handle(
+        _newStartMinutesMeta,
+        newStartMinutes.isAcceptableOrUnknown(
+          data['new_start_minutes']!,
+          _newStartMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LessonExceptionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LessonExceptionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ruleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rule_id'],
+      )!,
+      originalDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_date'],
+      )!,
+      newDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}new_date'],
+      ),
+      newStartMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}new_start_minutes'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $LessonExceptionsTable createAlias(String alias) {
+    return $LessonExceptionsTable(attachedDatabase, alias);
+  }
+}
+
+class LessonExceptionRow extends DataClass
+    implements Insertable<LessonExceptionRow> {
+  final String id;
+  final String ruleId;
+  final String originalDate;
+  final String? newDate;
+  final int? newStartMinutes;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const LessonExceptionRow({
+    required this.id,
+    required this.ruleId,
+    required this.originalDate,
+    this.newDate,
+    this.newStartMinutes,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['rule_id'] = Variable<String>(ruleId);
+    map['original_date'] = Variable<String>(originalDate);
+    if (!nullToAbsent || newDate != null) {
+      map['new_date'] = Variable<String>(newDate);
+    }
+    if (!nullToAbsent || newStartMinutes != null) {
+      map['new_start_minutes'] = Variable<int>(newStartMinutes);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  LessonExceptionsCompanion toCompanion(bool nullToAbsent) {
+    return LessonExceptionsCompanion(
+      id: Value(id),
+      ruleId: Value(ruleId),
+      originalDate: Value(originalDate),
+      newDate: newDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(newDate),
+      newStartMinutes: newStartMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(newStartMinutes),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory LessonExceptionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LessonExceptionRow(
+      id: serializer.fromJson<String>(json['id']),
+      ruleId: serializer.fromJson<String>(json['ruleId']),
+      originalDate: serializer.fromJson<String>(json['originalDate']),
+      newDate: serializer.fromJson<String?>(json['newDate']),
+      newStartMinutes: serializer.fromJson<int?>(json['newStartMinutes']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'ruleId': serializer.toJson<String>(ruleId),
+      'originalDate': serializer.toJson<String>(originalDate),
+      'newDate': serializer.toJson<String?>(newDate),
+      'newStartMinutes': serializer.toJson<int?>(newStartMinutes),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  LessonExceptionRow copyWith({
+    String? id,
+    String? ruleId,
+    String? originalDate,
+    Value<String?> newDate = const Value.absent(),
+    Value<int?> newStartMinutes = const Value.absent(),
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => LessonExceptionRow(
+    id: id ?? this.id,
+    ruleId: ruleId ?? this.ruleId,
+    originalDate: originalDate ?? this.originalDate,
+    newDate: newDate.present ? newDate.value : this.newDate,
+    newStartMinutes: newStartMinutes.present
+        ? newStartMinutes.value
+        : this.newStartMinutes,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  LessonExceptionRow copyWithCompanion(LessonExceptionsCompanion data) {
+    return LessonExceptionRow(
+      id: data.id.present ? data.id.value : this.id,
+      ruleId: data.ruleId.present ? data.ruleId.value : this.ruleId,
+      originalDate: data.originalDate.present
+          ? data.originalDate.value
+          : this.originalDate,
+      newDate: data.newDate.present ? data.newDate.value : this.newDate,
+      newStartMinutes: data.newStartMinutes.present
+          ? data.newStartMinutes.value
+          : this.newStartMinutes,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LessonExceptionRow(')
+          ..write('id: $id, ')
+          ..write('ruleId: $ruleId, ')
+          ..write('originalDate: $originalDate, ')
+          ..write('newDate: $newDate, ')
+          ..write('newStartMinutes: $newStartMinutes, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ruleId,
+    originalDate,
+    newDate,
+    newStartMinutes,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LessonExceptionRow &&
+          other.id == this.id &&
+          other.ruleId == this.ruleId &&
+          other.originalDate == this.originalDate &&
+          other.newDate == this.newDate &&
+          other.newStartMinutes == this.newStartMinutes &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class LessonExceptionsCompanion extends UpdateCompanion<LessonExceptionRow> {
+  final Value<String> id;
+  final Value<String> ruleId;
+  final Value<String> originalDate;
+  final Value<String?> newDate;
+  final Value<int?> newStartMinutes;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const LessonExceptionsCompanion({
+    this.id = const Value.absent(),
+    this.ruleId = const Value.absent(),
+    this.originalDate = const Value.absent(),
+    this.newDate = const Value.absent(),
+    this.newStartMinutes = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LessonExceptionsCompanion.insert({
+    required String id,
+    required String ruleId,
+    required String originalDate,
+    this.newDate = const Value.absent(),
+    this.newStartMinutes = const Value.absent(),
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ruleId = Value(ruleId),
+       originalDate = Value(originalDate),
+       updatedAt = Value(updatedAt);
+  static Insertable<LessonExceptionRow> custom({
+    Expression<String>? id,
+    Expression<String>? ruleId,
+    Expression<String>? originalDate,
+    Expression<String>? newDate,
+    Expression<int>? newStartMinutes,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ruleId != null) 'rule_id': ruleId,
+      if (originalDate != null) 'original_date': originalDate,
+      if (newDate != null) 'new_date': newDate,
+      if (newStartMinutes != null) 'new_start_minutes': newStartMinutes,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LessonExceptionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ruleId,
+    Value<String>? originalDate,
+    Value<String?>? newDate,
+    Value<int?>? newStartMinutes,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return LessonExceptionsCompanion(
+      id: id ?? this.id,
+      ruleId: ruleId ?? this.ruleId,
+      originalDate: originalDate ?? this.originalDate,
+      newDate: newDate ?? this.newDate,
+      newStartMinutes: newStartMinutes ?? this.newStartMinutes,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ruleId.present) {
+      map['rule_id'] = Variable<String>(ruleId.value);
+    }
+    if (originalDate.present) {
+      map['original_date'] = Variable<String>(originalDate.value);
+    }
+    if (newDate.present) {
+      map['new_date'] = Variable<String>(newDate.value);
+    }
+    if (newStartMinutes.present) {
+      map['new_start_minutes'] = Variable<int>(newStartMinutes.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LessonExceptionsCompanion(')
+          ..write('id: $id, ')
+          ..write('ruleId: $ruleId, ')
+          ..write('originalDate: $originalDate, ')
+          ..write('newDate: $newDate, ')
+          ..write('newStartMinutes: $newStartMinutes, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1224,6 +1705,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LessonRulesTable lessonRules = $LessonRulesTable(this);
   late final $AvailabilitySlotsTable availabilitySlots =
       $AvailabilitySlotsTable(this);
+  late final $LessonExceptionsTable lessonExceptions = $LessonExceptionsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1232,6 +1716,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     students,
     lessonRules,
     availabilitySlots,
+    lessonExceptions,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -1580,6 +2065,26 @@ final class $$LessonRulesTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$LessonExceptionsTable, List<LessonExceptionRow>>
+  _lessonExceptionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.lessonExceptions,
+    aliasName: 'lesson_rules__id__lesson_exceptions__rule_id',
+  );
+
+  $$LessonExceptionsTableProcessedTableManager get lessonExceptionsRefs {
+    final manager = $$LessonExceptionsTableTableManager(
+      $_db,
+      $_db.lessonExceptions,
+    ).filter((f) => f.ruleId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _lessonExceptionsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$LessonRulesTableFilterComposer
@@ -1642,6 +2147,31 @@ class $$LessonRulesTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> lessonExceptionsRefs(
+    Expression<bool> Function($$LessonExceptionsTableFilterComposer f) f,
+  ) {
+    final $$LessonExceptionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lessonExceptions,
+      getReferencedColumn: (t) => t.ruleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LessonExceptionsTableFilterComposer(
+            $db: $db,
+            $table: $db.lessonExceptions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -1761,6 +2291,31 @@ class $$LessonRulesTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> lessonExceptionsRefs<T extends Object>(
+    Expression<T> Function($$LessonExceptionsTableAnnotationComposer a) f,
+  ) {
+    final $$LessonExceptionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lessonExceptions,
+      getReferencedColumn: (t) => t.ruleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LessonExceptionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lessonExceptions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$LessonRulesTableTableManager
@@ -1776,7 +2331,7 @@ class $$LessonRulesTableTableManager
           $$LessonRulesTableUpdateCompanionBuilder,
           (LessonRuleRow, $$LessonRulesTableReferences),
           LessonRuleRow,
-          PrefetchHooks Function({bool studentId})
+          PrefetchHooks Function({bool studentId, bool lessonExceptionsRefs})
         > {
   $$LessonRulesTableTableManager(_$AppDatabase db, $LessonRulesTable table)
     : super(
@@ -1837,45 +2392,69 @@ class $$LessonRulesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({studentId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (studentId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.studentId,
-                        referencedTable: $$LessonRulesTableReferences
-                            ._studentIdTable(db),
-                        referencedColumn: $$LessonRulesTableReferences
-                            ._studentIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({studentId = false, lessonExceptionsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (lessonExceptionsRefs) db.lessonExceptions,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (studentId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.studentId,
+                            referencedTable: $$LessonRulesTableReferences
+                                ._studentIdTable(db),
+                            referencedColumn: $$LessonRulesTableReferences
+                                ._studentIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (lessonExceptionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          LessonRuleRow,
+                          $LessonRulesTable,
+                          LessonExceptionRow,
+                          $LessonExceptionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LessonRulesTableReferences
+                              ._lessonExceptionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LessonRulesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lessonExceptionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'rule_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -1892,7 +2471,7 @@ typedef $$LessonRulesTableProcessedTableManager =
       $$LessonRulesTableUpdateCompanionBuilder,
       (LessonRuleRow, $$LessonRulesTableReferences),
       LessonRuleRow,
-      PrefetchHooks Function({bool studentId})
+      PrefetchHooks Function({bool studentId, bool lessonExceptionsRefs})
     >;
 typedef $$AvailabilitySlotsTableCreateCompanionBuilder =
     AvailabilitySlotsCompanion Function({
@@ -2120,6 +2699,376 @@ typedef $$AvailabilitySlotsTableProcessedTableManager =
       AvailabilitySlotRow,
       PrefetchHooks Function()
     >;
+typedef $$LessonExceptionsTableCreateCompanionBuilder =
+    LessonExceptionsCompanion Function({
+      required String id,
+      required String ruleId,
+      required String originalDate,
+      Value<String?> newDate,
+      Value<int?> newStartMinutes,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$LessonExceptionsTableUpdateCompanionBuilder =
+    LessonExceptionsCompanion Function({
+      Value<String> id,
+      Value<String> ruleId,
+      Value<String> originalDate,
+      Value<String?> newDate,
+      Value<int?> newStartMinutes,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+final class $$LessonExceptionsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $LessonExceptionsTable,
+          LessonExceptionRow
+        > {
+  $$LessonExceptionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LessonRulesTable _ruleIdTable(_$AppDatabase db) => db.lessonRules
+      .createAlias('lesson_exceptions__rule_id__lesson_rules__id');
+
+  $$LessonRulesTableProcessedTableManager get ruleId {
+    final $_column = $_itemColumn<String>('rule_id')!;
+
+    final manager = $$LessonRulesTableTableManager(
+      $_db,
+      $_db.lessonRules,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_ruleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LessonExceptionsTableFilterComposer
+    extends Composer<_$AppDatabase, $LessonExceptionsTable> {
+  $$LessonExceptionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalDate => $composableBuilder(
+    column: $table.originalDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get newDate => $composableBuilder(
+    column: $table.newDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get newStartMinutes => $composableBuilder(
+    column: $table.newStartMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LessonRulesTableFilterComposer get ruleId {
+    final $$LessonRulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.ruleId,
+      referencedTable: $db.lessonRules,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LessonRulesTableFilterComposer(
+            $db: $db,
+            $table: $db.lessonRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LessonExceptionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LessonExceptionsTable> {
+  $$LessonExceptionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalDate => $composableBuilder(
+    column: $table.originalDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get newDate => $composableBuilder(
+    column: $table.newDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get newStartMinutes => $composableBuilder(
+    column: $table.newStartMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LessonRulesTableOrderingComposer get ruleId {
+    final $$LessonRulesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.ruleId,
+      referencedTable: $db.lessonRules,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LessonRulesTableOrderingComposer(
+            $db: $db,
+            $table: $db.lessonRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LessonExceptionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LessonExceptionsTable> {
+  $$LessonExceptionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get originalDate => $composableBuilder(
+    column: $table.originalDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get newDate =>
+      $composableBuilder(column: $table.newDate, builder: (column) => column);
+
+  GeneratedColumn<int> get newStartMinutes => $composableBuilder(
+    column: $table.newStartMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  $$LessonRulesTableAnnotationComposer get ruleId {
+    final $$LessonRulesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.ruleId,
+      referencedTable: $db.lessonRules,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LessonRulesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lessonRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LessonExceptionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LessonExceptionsTable,
+          LessonExceptionRow,
+          $$LessonExceptionsTableFilterComposer,
+          $$LessonExceptionsTableOrderingComposer,
+          $$LessonExceptionsTableAnnotationComposer,
+          $$LessonExceptionsTableCreateCompanionBuilder,
+          $$LessonExceptionsTableUpdateCompanionBuilder,
+          (LessonExceptionRow, $$LessonExceptionsTableReferences),
+          LessonExceptionRow,
+          PrefetchHooks Function({bool ruleId})
+        > {
+  $$LessonExceptionsTableTableManager(
+    _$AppDatabase db,
+    $LessonExceptionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LessonExceptionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LessonExceptionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LessonExceptionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ruleId = const Value.absent(),
+                Value<String> originalDate = const Value.absent(),
+                Value<String?> newDate = const Value.absent(),
+                Value<int?> newStartMinutes = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LessonExceptionsCompanion(
+                id: id,
+                ruleId: ruleId,
+                originalDate: originalDate,
+                newDate: newDate,
+                newStartMinutes: newStartMinutes,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ruleId,
+                required String originalDate,
+                Value<String?> newDate = const Value.absent(),
+                Value<int?> newStartMinutes = const Value.absent(),
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LessonExceptionsCompanion.insert(
+                id: id,
+                ruleId: ruleId,
+                originalDate: originalDate,
+                newDate: newDate,
+                newStartMinutes: newStartMinutes,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LessonExceptionsTable, LessonExceptionRow>(
+                    table,
+                  ),
+                  $$LessonExceptionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({ruleId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (ruleId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.ruleId,
+                        referencedTable: $$LessonExceptionsTableReferences
+                            ._ruleIdTable(db),
+                        referencedColumn: $$LessonExceptionsTableReferences
+                            ._ruleIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LessonExceptionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LessonExceptionsTable,
+      LessonExceptionRow,
+      $$LessonExceptionsTableFilterComposer,
+      $$LessonExceptionsTableOrderingComposer,
+      $$LessonExceptionsTableAnnotationComposer,
+      $$LessonExceptionsTableCreateCompanionBuilder,
+      $$LessonExceptionsTableUpdateCompanionBuilder,
+      (LessonExceptionRow, $$LessonExceptionsTableReferences),
+      LessonExceptionRow,
+      PrefetchHooks Function({bool ruleId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2130,4 +3079,6 @@ class $AppDatabaseManager {
       $$LessonRulesTableTableManager(_db, _db.lessonRules);
   $$AvailabilitySlotsTableTableManager get availabilitySlots =>
       $$AvailabilitySlotsTableTableManager(_db, _db.availabilitySlots);
+  $$LessonExceptionsTableTableManager get lessonExceptions =>
+      $$LessonExceptionsTableTableManager(_db, _db.lessonExceptions);
 }

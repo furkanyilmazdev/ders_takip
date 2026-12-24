@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/providers.dart';
 import '../data/sample_data.dart';
 import '../logic/week_schedule.dart';
+import '../models/lesson_exception.dart';
 import '../models/lesson_occurrence.dart';
 import '../models/lesson_rule.dart';
 import '../models/student.dart';
@@ -16,6 +17,7 @@ import '../utils/turkish_format.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/page_title.dart';
 import 'add_lesson_sheet.dart';
+import 'move_lesson_sheet.dart';
 
 /// "Ders ekle" akışı. Alt gezinme çubuğundaki düğme de bunu çağırır.
 Future<void> showAddLessonFlow(BuildContext context, WidgetRef ref) async {
@@ -40,6 +42,7 @@ Future<void> showAddLessonFlow(BuildContext context, WidgetRef ref) async {
       existingRules: (ref.read(lessonRulesProvider).value ?? const [])
           .where((r) => students.any((s) => s.id == r.studentId))
           .toList(),
+      exceptions: ref.read(lessonExceptionsProvider).value ?? const [],
     ),
   );
   if (draft == null) return;
@@ -84,15 +87,15 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
   Widget build(BuildContext context) {
     final studentsAsync = ref.watch(studentsProvider);
     final rulesAsync = ref.watch(lessonRulesProvider);
+    final exceptionsAsync = ref.watch(lessonExceptionsProvider);
 
-    if (studentsAsync.hasError || rulesAsync.hasError) {
-      return Center(
-        child: Text('Hata: ${studentsAsync.error ?? rulesAsync.error}'),
-      );
-    }
+    final error =
+        studentsAsync.error ?? rulesAsync.error ?? exceptionsAsync.error;
+    if (error != null) return Center(child: Text('Hata: $error'));
     final students = studentsAsync.value;
     final rules = rulesAsync.value;
-    if (students == null || rules == null) {
+    final exceptions = exceptionsAsync.value;
+    if (students == null || rules == null || exceptions == null) {
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -106,8 +109,8 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
     final shownDay = DateTime(now.year, now.month, now.day + 7 * _weekOffset);
     final monday = startOfWeek(shownDay);
     final sunday = DateTime(monday.year, monday.month, monday.day + 6);
-    final lessons = buildWeek(shownDay, activeRules);
-    final next = findNextLesson(now, activeRules);
+    final lessons = buildWeek(shownDay, activeRules, exceptions);
+    final next = findNextLesson(now, activeRules, exceptions);
 
     return CustomScrollView(
       // İki sekme aynı anda ağaçta olduğu için ikisi de iOS'un ortak
@@ -178,7 +181,8 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
                       ],
                       _WeekMap(
                         monday: monday,
-                        lessons: lessons,
+                        // İptal edilen dersler haritaya ve toplamlara girmez.
+                        lessons: lessons.where((l) => !l.isCancelled).toList(),
                         now: now,
                         onDayTap: _scrollToDay,
                       ),
@@ -192,7 +196,7 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
                             monday.day + i,
                           ),
                           lessons: lessons
-                              .where((l) => l.rule.weekday == i + 1)
+                              .where((l) => l.start.weekday == i + 1)
                               .toList(),
                           studentById: studentById,
                           now: now,
@@ -328,7 +332,7 @@ class _WeekMap extends StatelessWidget {
     var from = 9 * 60;
     var to = 21 * 60;
     for (final l in lessons) {
-      final start = l.rule.startMinutes;
+      final start = l.startMinutes;
       from = min(from, start ~/ 60 * 60);
       to = max(to, ((start + l.rule.durationMinutes) / 60).ceil() * 60);
     }
@@ -386,7 +390,7 @@ class _WeekMap extends StatelessWidget {
     final date = DateTime(monday.year, monday.month, monday.day + index);
     final isToday = DateUtils.isSameDay(date, now);
     final dayLessons = lessons
-        .where((l) => l.rule.weekday == index + 1)
+        .where((l) => l.start.weekday == index + 1)
         .toList();
     final fg = isToday ? AppTheme.ink : scheme.onSurface;
     // Kenar payı, ilk ve son saatteki dersler yuvarlak köşede kırpılmasın diye.
@@ -454,11 +458,11 @@ class _WeekMap extends StatelessWidget {
                       Positioned(
                         left: 0,
                         right: 0,
-                        top: y(l.rule.startMinutes),
+                        top: y(l.startMinutes),
                         height: max(
                           6,
-                          y(l.rule.startMinutes + l.rule.durationMinutes) -
-                              y(l.rule.startMinutes) -
+                          y(l.startMinutes + l.rule.durationMinutes) -
+                              y(l.startMinutes) -
                               1,
                         ),
                         child: DecoratedBox(
@@ -578,7 +582,8 @@ class _DaySection extends StatelessWidget {
   }
 }
 
-/// Öğrencinin renginde ders kartı; bitmiş dersin rengi soluklaşır.
+/// Öğrencinin renginde ders kartı; bitmiş dersin rengi soluklaşır, iptal
+/// edilen ders renksiz ve üstü çizili görünür.
 class _LessonCard extends ConsumerWidget {
   const _LessonCard({
     required this.lesson,
@@ -595,11 +600,19 @@ class _LessonCard extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final color = colorForStudentId(student.id);
+    final isCancelled = lesson.isCancelled;
     final isPast = lesson.end.isBefore(now);
-    final isLive = !lesson.start.isAfter(now) && lesson.end.isAfter(now);
+    final isLive =
+        !isCancelled && !lesson.start.isAfter(now) && lesson.end.isAfter(now);
     final link = student.meetLink;
-    final fg = isPast ? scheme.onSurface : AppTheme.ink;
-    final status = isPast
+    final fg = isCancelled
+        ? scheme.onSurfaceVariant
+        : isPast
+        ? scheme.onSurface
+        : AppTheme.ink;
+    final status = isCancelled
+        ? 'İptal edildi'
+        : isPast
         ? 'Tamamlandı'
         : isLive
         ? 'Şu an derste'
@@ -608,7 +621,11 @@ class _LessonCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 0, 10),
       decoration: BoxDecoration(
-        color: isPast ? color.withValues(alpha: 0.22) : color,
+        color: isCancelled
+            ? scheme.surfaceContainer
+            : isPast
+            ? color.withValues(alpha: 0.22)
+            : color,
         borderRadius: BorderRadius.circular(18),
         border: isLive ? Border.all(color: scheme.onSurface, width: 2) : null,
       ),
@@ -622,7 +639,10 @@ class _LessonCard extends ConsumerWidget {
                   student.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.titleMedium?.copyWith(color: fg),
+                  style: text.titleMedium?.copyWith(
+                    color: fg,
+                    decoration: isCancelled ? TextDecoration.lineThrough : null,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -633,35 +653,153 @@ class _LessonCard extends ConsumerWidget {
                     fontWeight: isLive ? FontWeight.w700 : null,
                   ),
                 ),
+                if (lesson.isMoved)
+                  Text(
+                    'Asıl saati: ${formatDayTime(lesson.originalStart)}',
+                    style: text.bodySmall?.copyWith(
+                      color: fg.withValues(alpha: 0.8),
+                    ),
+                  ),
               ],
             ),
           ),
-          if (link != null)
+          if (link != null && !isCancelled)
             IconButton(
               tooltip: 'Meet linkini kopyala',
               icon: Icon(Icons.videocam_outlined, color: fg),
               onPressed: () => copyMeetLink(context, link),
             ),
-          PopupMenuButton<String>(
+          PopupMenuButton<VoidCallback>(
             tooltip: 'Seçenekler',
             iconColor: fg,
-            onSelected: (value) {
-              if (value == 'delete') _deleteRule(context, ref, lesson.rule);
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                value: 'delete',
-                child: ListTile(
-                  leading: Icon(Icons.delete_outline),
-                  title: Text('Haftalık dersi sil'),
-                  contentPadding: EdgeInsets.zero,
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              _menuItem(
+                Icons.update,
+                isCancelled
+                    ? 'Telafi saati ver'
+                    : lesson.isMoved
+                    ? 'Yeni saatini değiştir'
+                    : 'Bu dersi ertele',
+                () => _move(context, ref),
+              ),
+              if (!isCancelled)
+                _menuItem(
+                  Icons.event_busy_outlined,
+                  'Bu dersi iptal et',
+                  () => _cancel(context, ref),
                 ),
+              if (lesson.exception != null)
+                _menuItem(
+                  Icons.undo,
+                  isCancelled ? 'İptali geri al' : 'Asıl saatine al',
+                  () => _change(context, ref, null, 'asıl saatine alındı'),
+                ),
+              _menuItem(
+                Icons.delete_outline,
+                'Haftalık dersi sil',
+                () => _deleteRule(context, ref, lesson.rule),
               ),
             ],
           ),
         ],
       ),
     );
+  }
+
+  PopupMenuItem<VoidCallback> _menuItem(
+    IconData icon,
+    String label,
+    VoidCallback action,
+  ) => PopupMenuItem(
+    value: action,
+    child: ListTile(
+      leading: Icon(icon),
+      title: Text(label),
+      contentPadding: EdgeInsets.zero,
+    ),
+  );
+
+  void _cancel(BuildContext context, WidgetRef ref) => _change(
+    context,
+    ref,
+    LessonException.cancelled(
+      ruleId: lesson.rule.id,
+      originalDate: lesson.originalStart,
+    ),
+    '${formatDayTime(lesson.start)} iptal edildi',
+  );
+
+  Future<void> _move(BuildContext context, WidgetRef ref) async {
+    final students = ref.read(studentsProvider).value ?? const <Student>[];
+    final studentById = {for (final s in students) s.id: s};
+    final rules = ref.read(lessonRulesProvider).value ?? const <LessonRule>[];
+    final draft = await showModalBottomSheet<MoveDraft>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => MoveLessonSheet(
+        lesson: lesson,
+        studentById: studentById,
+        rules: rules
+            .where((r) => studentById.containsKey(r.studentId))
+            .toList(),
+        exceptions: ref.read(lessonExceptionsProvider).value ?? const [],
+      ),
+    );
+    if (draft == null || !context.mounted) return;
+
+    // Asıl gün ve saat seçildiyse istisnaya gerek kalmaz.
+    final isOriginal =
+        DateUtils.isSameDay(draft.date, lesson.originalStart) &&
+        draft.startMinutes == lesson.rule.startMinutes;
+    if (isOriginal) {
+      _change(context, ref, null, 'asıl saatine alındı');
+      return;
+    }
+    _change(
+      context,
+      ref,
+      LessonException.moved(
+        ruleId: lesson.rule.id,
+        originalDate: lesson.originalStart,
+        newDate: draft.date,
+        newStartMinutes: draft.startMinutes,
+      ),
+      'yeni saat: ${formatDayMonth(draft.date)} '
+      '${weekdayName(draft.date.weekday)} ${formatMinutes(draft.startMinutes)}',
+    );
+  }
+
+  /// Dersin istisnasını [next] yapar (null: asıl saatine döner) ve önceki
+  /// haline döndüren "Geri al" ile bilgi verir.
+  void _change(
+    BuildContext context,
+    WidgetRef ref,
+    LessonException? next,
+    String message,
+  ) {
+    final notifier = ref.read(lessonExceptionsProvider.notifier);
+    final previous = lesson.exception;
+    if (next != null) {
+      notifier.save(next);
+    } else if (previous != null) {
+      notifier.remove(previous);
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${student.name} · $message'),
+          action: SnackBarAction(
+            label: 'Geri al',
+            onPressed: () => previous != null
+                ? notifier.save(previous.restamped(deleted: false))
+                : notifier.remove(next!),
+          ),
+        ),
+      );
   }
 
   void _deleteRule(BuildContext context, WidgetRef ref, LessonRule rule) {

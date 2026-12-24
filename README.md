@@ -18,7 +18,8 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 ## Çözüm
 
 - **Haftalık tekrar eden ders kuralı** *(uygulandı)*: Bir kez "her hafta Salı 19:00" tanımlanır, dersler otomatik oluşur.
-- **İstisna yönetimi** *(planlanan)*: Tek seferlik erteleme ve iptaller kuralı bozmadan işlenir.
+- **İstisna yönetimi** *(uygulandı)*: Tek seferlik erteleme ve iptaller kuralı bozmadan işlenir; iptal edilen derse sonradan telafi saati verilebilir.
+- **Müsaitlik** *(uygulandı)*: Haftalık boş saatler 30 dakikalık kutularla işaretlenir ve metin olarak kopyalanır. Ders olan saatler paylaşıma girmez.
 - **Hatırlatmalar** *(planlanan)*: Ders günü, ders öncesi hazırlık ve haftalık programı sisteme girme bildirimi.
 - **Hızlı iletişim** *(kısmen: Meet linki tek dokunuşla kopyalanıyor)*: Meet bağlantısına tek dokunuşla erişim, değişiklikte öğrenciye gidecek mesajın hazır taslak olarak paylaşılması.
 - **Ders notu ve hazırlık listesi** *(planlanan)*: Her ders için kısa not ve kontrol listesi.
@@ -44,7 +45,7 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 - **Local-first:** Telefondaki veritabanı asıl kaynak olacak, sunucu sonradan kopya ve köprü olacak.
 - **Senkrona hazır modeller:** Her kayıtta cihazın ürettiği benzersiz `id` (UUID), `updatedAt` ve silme yerine `deletedAt` işareti.
 - **Katmanlı yapı (uygulandı):**
-  - `lib/models/`: veri modelleri (`Student`, `Subject`, `LessonRule`, `LessonOccurrence`)
+  - `lib/models/`: veri modelleri (`Student`, `Subject`, `LessonRule`, `LessonException`, `LessonOccurrence`, `AvailabilitySlot`)
   - `lib/data/`: repository'ler, Riverpod provider'ları ve örnek veri
   - `lib/data/database/`: Drift tablo tanımları ve veritabanı (`app_database.g.dart` otomatik üretilir)
   - `lib/logic/`: arayüzden bağımsız saf iş mantığı (haftalık program üretimi)
@@ -54,7 +55,7 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
   - `lib/utils/`: yardımcılar (Türkçe tarih/saat biçimleme, pano)
   - `test/`: birim ve widget testleri
 - **Sözleşme tabanlı veri erişimi:** `StudentRepository` ve `LessonRuleRepository` soyut sınıfları birer sözleşmedir. Bellek içi uygulama şimdilik onu yerine getirir, SQLite ve sunucu uygulamaları aynı sözleşmeyi yerine getirecek, ekranlar değişmeyecek.
-- **Kural ve tekil ders ayrımı:** Veritabanında yalnızca kural (`LessonRule`) tutulur; ekranda gösterilen tekil dersler (`LessonOccurrence`) kurallardan hesaplanır. İstisnalar eklenince bu hesaplamanın üzerine uygulanacak.
+- **Kural ve tekil ders ayrımı:** Veritabanında yalnızca kural (`LessonRule`) tutulur; ekranda gösterilen tekil dersler (`LessonOccurrence`) kurallardan hesaplanır. Tek seferlik iptal ve ertelemeler (`LessonException`) ayrı tabloda durur ve bu hesaplamanın üzerine uygulanır.
 - **Veritabanı:** Tek bir `AppDatabase` bağlantısı `databaseProvider` üzerinden paylaşılır. Testler bu provider'ı bellek içi veritabanıyla değiştirir. Tablo yapısı değişince `schemaVersion` artırılıp geçiş (migration) yazılmalıdır, yoksa mevcut kullanıcıların verisi bozulur. Yabancı anahtarlar açık: olmayan öğrenciye ders kuralı eklenemez.
 - **Zaman:** Kayıt zamanları UTC olarak tutulur ve veritabanında ISO-8601 metin olarak saklanır (`build.yaml`), böylece farklı saat dilimlerindeki cihazlarda "hangisi daha yeni" karşılaştırması doğru çalışır.
 - **Sunucu şimdilik yok:** Öğrenci ve veli bilgileri çocuklara ait kişisel veri olduğundan, ilk sürümde veri yalnızca cihazda kalır.
@@ -72,7 +73,8 @@ Problemi kendim yaşıyorum çünkü matematik özel dersi veriyorum.
 - [x] Yumuşak silme ve "Geri al"
 - [x] İlk birim ve widget testleri
 - [x] Kalıcı depolama (SQLite, Drift)
-- [ ] İstisna modeli (erteleme, iptal) ve tekrar eden ders mantığı
+- [x] Haftalık müsaitlik tablosu ve boş saatleri kopyalama
+- [x] İstisna modeli (tek seferlik erteleme ve iptal)
 - [ ] Meet linkini doğrudan açma (`url_launcher`)
 - [ ] Bildirimler ve paylaş menüsü
 - [ ] TestFlight ve ilk yayın (yerel sürüm)

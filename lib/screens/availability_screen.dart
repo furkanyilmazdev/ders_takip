@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/providers.dart';
 import '../logic/availability.dart';
 import '../models/availability_slot.dart';
+import '../models/lesson_exception.dart';
 import '../models/lesson_rule.dart';
 import '../models/student.dart';
 import '../theme/app_theme.dart';
@@ -20,12 +21,19 @@ const double _timeColumnWidth = 48;
 /// Tablonun sağ kenar boşluğu; başlık ve kutular aynı hizada kalsın diye ortak.
 const double _gridRightPadding = 12;
 
-/// Yalnızca hâlâ kayıtlı öğrencilerin dersleri; tablo ve paylaşım ortak kullanır.
+/// Yalnızca hâlâ kayıtlı öğrencilerin dersleri ve yaklaşan ertelenmiş dersler;
+/// tablo ve paylaşım ortak kullanır.
 List<LessonRule> _activeRules(WidgetRef ref) {
   final rules = ref.read(lessonRulesProvider).value ?? const <LessonRule>[];
   final students = ref.read(studentsProvider).value ?? const <Student>[];
   final ids = {for (final s in students) s.id};
-  return rules.where((r) => ids.contains(r.studentId)).toList();
+  final active = rules.where((r) => ids.contains(r.studentId)).toList();
+  final exceptions =
+      ref.read(lessonExceptionsProvider).value ?? const <LessonException>[];
+  return [
+    ...active,
+    ...upcomingMovedLessons(active, exceptions, DateTime.now()),
+  ];
 }
 
 /// Müsait ve ders olmayan saatleri aralık metni olarak panoya kopyalar.
@@ -34,6 +42,7 @@ Future<void> shareFreeSlots(BuildContext context, WidgetRef ref) async {
   // boş sayılırdı; hepsi yüklenmeden kopyalama yapılmaz.
   if (!ref.read(availabilityProvider).hasValue ||
       !ref.read(lessonRulesProvider).hasValue ||
+      !ref.read(lessonExceptionsProvider).hasValue ||
       !ref.read(studentsProvider).hasValue) {
     return;
   }
@@ -100,8 +109,16 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
   }
 
   void _showLesson(LessonRule lesson, String? name) {
+    // Ertelenmiş ders her hafta tekrarlanmaz; hangi güne ait olduğu yazılır.
+    final movedTo = (ref.read(lessonExceptionsProvider).value ?? const [])
+        .where((e) => e.id == lesson.id)
+        .firstOrNull
+        ?.newDate;
+    final day = movedTo == null
+        ? weekdayName(lesson.weekday)
+        : '${formatDayMonth(movedTo)} ${weekdayName(lesson.weekday)}';
     final range =
-        '${weekdayName(lesson.weekday)} ${formatMinutes(lesson.startMinutes)}–'
+        '$day ${formatMinutes(lesson.startMinutes)}–'
         '${formatMinutes(lesson.startMinutes + lesson.durationMinutes)}';
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -114,14 +131,20 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
   Widget build(BuildContext context) {
     final slotsAsync = ref.watch(availabilityProvider);
     final rulesAsync = ref.watch(lessonRulesProvider);
+    final exceptionsAsync = ref.watch(lessonExceptionsProvider);
     final studentsAsync = ref.watch(studentsProvider);
 
     final Widget body;
-    final error = slotsAsync.error ?? rulesAsync.error ?? studentsAsync.error;
+    final error =
+        slotsAsync.error ??
+        rulesAsync.error ??
+        exceptionsAsync.error ??
+        studentsAsync.error;
     if (error != null) {
       body = Center(child: Text('Hata: $error'));
     } else if (!slotsAsync.hasValue ||
         !rulesAsync.hasValue ||
+        !exceptionsAsync.hasValue ||
         !studentsAsync.hasValue) {
       body = const Center(child: CircularProgressIndicator());
     } else {

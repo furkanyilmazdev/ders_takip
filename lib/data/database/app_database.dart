@@ -52,7 +52,26 @@ class AvailabilitySlots extends Table {
   ];
 }
 
-@DriftDatabase(tables: [Students, LessonRules, AvailabilitySlots])
+/// Haftalık bir dersin tek bir tarihteki iptali ya da ertelemesi.
+/// Günler, saat diliminden etkilenmesin diye "2026-12-24" biçiminde metindir.
+/// `newDate` ve `newStartMinutes` boşsa ders iptal edilmiştir.
+@DataClassName('LessonExceptionRow')
+class LessonExceptions extends Table {
+  TextColumn get id => text()();
+  TextColumn get ruleId => text().references(LessonRules, #id)();
+  TextColumn get originalDate => text()();
+  TextColumn get newDate => text().nullable()();
+  IntColumn get newStartMinutes => integer().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(
+  tables: [Students, LessonRules, AvailabilitySlots, LessonExceptions],
+)
 class AppDatabase extends _$AppDatabase {
   /// Uygulamada: telefonun belgeler klasöründeki `ders_takip.sqlite` dosyası.
   AppDatabase() : super(driftDatabase(name: 'ders_takip'));
@@ -63,13 +82,14 @@ class AppDatabase extends _$AppDatabase {
   /// Tablo yapısı her değiştiğinde artırılır ve [migration] içine
   /// geçiş adımı yazılır; yoksa eski kullanıcıların verisi bozulur.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(availabilitySlots);
+      if (from < 3) await m.createTable(lessonExceptions);
     },
     beforeOpen: (details) async {
       // SQLite yabancı anahtar kontrolünü varsayılan olarak kapalı tutar.

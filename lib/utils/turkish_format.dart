@@ -54,6 +54,10 @@ String formatTime(DateTime t) => '${_two(t.hour)}:${_two(t.minute)}';
 /// DateTime -> "1 Aralık"
 String formatDayMonth(DateTime d) => '${d.day} ${monthNames[d.month - 1]}';
 
+/// DateTime -> "22 Aralık Salı 19:00"
+String formatDayTime(DateTime d) =>
+    '${formatDayMonth(d)} ${weekdayName(d.weekday)} ${formatTime(d)}';
+
 /// Haftanın aralığı: "30 Kasım – 6 Aralık"
 String formatRange(DateTime start, DateTime end) {
   if (start.month == end.month) {
