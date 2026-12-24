@@ -86,4 +86,24 @@ void main() {
     expect(find.textContaining('Bu saatte başka ders var'), findsNothing);
     expect(find.text('Dersi kaydet'), findsOneWidget);
   });
+
+  testWidgets('Küçük telefonda ekranlar ve öğrenci detayı taşmaz', (
+    tester,
+  ) async {
+    await _pumpWithSampleData(tester);
+    tester.view.physicalSize = const Size(960, 1704); // 320 × 568
+    await tester.pumpAndSettle();
+    // Hem sıradaki haftanın hem geçen haftanın (bitmiş dersler) görünümü.
+    await tester.tap(find.byTooltip('Önceki hafta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Geçen Hafta'), findsOneWidget);
+    expect(find.textContaining('Tamamlandı'), findsWidgets);
+
+    await tester.tap(find.byIcon(Icons.people_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ayşe Demir').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Haftalık dersler'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

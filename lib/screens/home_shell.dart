@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/providers.dart';
-
+import '../theme/app_theme.dart';
 import 'availability_screen.dart';
 import 'students_screen.dart';
 import 'week_screen.dart';
@@ -52,29 +52,43 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               icon: const Icon(Icons.copy),
               label: const Text('Boş saatleri paylaş'),
             ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          setState(() => _index = i);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.calendar_view_week_outlined),
-            selectedIcon: Icon(Icons.calendar_view_week),
-            label: 'Program',
+      // Kenarlardan ayrık, yuvarlak mürekkep renkli çubuk.
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.only(bottom: 12),
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.light
+                ? AppTheme.ink
+                : Theme.of(context).colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(26),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people),
-            label: 'Öğrenciler',
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: (i) {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              setState(() => _index = i);
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.calendar_view_week_outlined),
+                selectedIcon: Icon(Icons.calendar_view_week),
+                label: 'Program',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.people_outline),
+                selectedIcon: Icon(Icons.people),
+                label: 'Öğrenciler',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.event_available_outlined),
+                selectedIcon: Icon(Icons.event_available),
+                label: 'Müsaitlik',
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.event_available_outlined),
-            selectedIcon: Icon(Icons.event_available),
-            label: 'Müsaitlik',
-          ),
-        ],
+        ),
       ),
     );
   }

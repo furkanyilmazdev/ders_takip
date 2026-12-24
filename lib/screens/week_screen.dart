@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +14,7 @@ import '../theme/app_theme.dart';
 import '../utils/clipboard.dart';
 import '../utils/turkish_format.dart';
 import '../widgets/empty_state.dart';
-import '../widgets/student_avatar.dart';
+import '../widgets/page_title.dart';
 import 'add_lesson_sheet.dart';
 
 /// "Ders ekle" akışı. Alt gezinme çubuğundaki düğme de bunu çağırır.
@@ -64,7 +66,7 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
   /// 0: bu hafta, -1: geçen hafta, 1: gelecek hafta...
   int _weekOffset = 0;
 
-  /// Gün şeridine dokununca ilgili güne kaydırmak için her günün anahtarı.
+  /// Hafta haritasında güne dokununca ilgili güne kaydırmak için her günün anahtarı.
   final _dayKeys = List.generate(7, (_) => GlobalKey());
 
   void _scrollToDay(int index) {
@@ -112,81 +114,91 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
       // kaydırma denetleyicisine bağlanmasın.
       primary: false,
       slivers: [
-        SliverAppBar.large(
-          title: Text(switch (_weekOffset) {
-            0 => 'Bu Hafta',
-            1 => 'Gelecek Hafta',
-            -1 => 'Geçen Hafta',
-            _ => 'Program',
-          }),
+        SliverAppBar(
+          pinned: true,
+          toolbarHeight: AppTheme.toolbarHeight,
+          title: PageTitle(
+            title: switch (_weekOffset) {
+              0 => 'Bu Hafta',
+              1 => 'Gelecek Hafta',
+              -1 => 'Geçen Hafta',
+              _ => 'Program',
+            },
+            subtitle: formatRange(monday, sunday),
+          ),
           actions: [
             if (_weekOffset != 0)
-              TextButton(
+              IconButton(
+                tooltip: 'Bu haftaya dön',
                 onPressed: () => setState(() => _weekOffset = 0),
-                child: const Text('Bugün'),
+                icon: const Icon(Icons.today),
               ),
+            IconButton(
+              tooltip: 'Önceki hafta',
+              onPressed: () => setState(() => _weekOffset--),
+              icon: const Icon(Icons.chevron_left),
+            ),
+            IconButton(
+              tooltip: 'Sonraki hafta',
+              onPressed: () => setState(() => _weekOffset++),
+              icon: const Icon(Icons.chevron_right),
+            ),
+            const SizedBox(width: 8),
           ],
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-          // 7 gün az olduğundan hepsi tek sütunda kurulur; böylece gün
-          // şeridinden henüz ekranda olmayan bir güne de kaydırılabilir.
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+          // 7 gün az olduğundan hepsi tek sütunda kurulur; böylece hafta
+          // haritasından henüz ekranda olmayan bir güne de kaydırılabilir.
           sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Greeting(now: now),
-                const SizedBox(height: 16),
-                _WeekNavigator(
-                  label: formatRange(monday, sunday),
-                  onPrevious: () => setState(() => _weekOffset--),
-                  onNext: () => setState(() => _weekOffset++),
-                ),
-                const SizedBox(height: 12),
-                _SummaryCard(
-                  lessons: lessons,
-                  next: _weekOffset == 0 ? next : null,
-                  nextStudent: next == null
-                      ? null
-                      : studentById[next.rule.studentId],
-                  now: now,
-                ),
-                const SizedBox(height: 16),
-                _DayStrip(
-                  monday: monday,
-                  lessons: lessons,
-                  now: now,
-                  onDayTap: students.isEmpty ? null : _scrollToDay,
-                ),
-                const SizedBox(height: 8),
-                if (students.isEmpty)
-                  EmptyState(
-                    compact: true,
+            child: students.isEmpty
+                ? EmptyState(
                     icon: Icons.calendar_month_outlined,
                     title: 'Programın boş',
                     message:
                         'Önce öğrenci ekle, sonra "her Salı 19:00" gibi '
                         'haftalık dersler tanımla. Dersler her hafta '
                         'kendiliğinden oluşur.',
-                    action: FilledButton.tonalIcon(
+                    action: FilledButton.icon(
                       onPressed: () => loadSampleData(ref),
                       icon: const Icon(Icons.auto_awesome),
                       label: const Text('Örnek verilerle doldur'),
                     ),
                   )
-                else
-                  for (var i = 0; i < 7; i++)
-                    _DaySection(
-                      date: DateTime(monday.year, monday.month, monday.day + i),
-                      lessons: lessons
-                          .where((l) => l.rule.weekday == i + 1)
-                          .toList(),
-                      key: _dayKeys[i],
-                      studentById: studentById,
-                      now: now,
-                    ),
-              ],
-            ),
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_weekOffset == 0 && next != null) ...[
+                        _NextLessonCard(
+                          lesson: next,
+                          student: studentById[next.rule.studentId]!,
+                          now: now,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      _WeekMap(
+                        monday: monday,
+                        lessons: lessons,
+                        now: now,
+                        onDayTap: _scrollToDay,
+                      ),
+                      const SizedBox(height: 12),
+                      for (var i = 0; i < 7; i++)
+                        _DaySection(
+                          key: _dayKeys[i],
+                          date: DateTime(
+                            monday.year,
+                            monday.month,
+                            monday.day + i,
+                          ),
+                          lessons: lessons
+                              .where((l) => l.rule.weekday == i + 1)
+                              .toList(),
+                          studentById: studentById,
+                          now: now,
+                        ),
+                    ],
+                  ),
           ),
         ),
       ],
@@ -194,319 +206,103 @@ class _WeekScreenState extends ConsumerState<WeekScreen> {
   }
 }
 
-/// "‹  30 Kasım – 6 Aralık  ›"
-class _WeekNavigator extends StatelessWidget {
-  const _WeekNavigator({
-    required this.label,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  final String label;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Önceki hafta',
-            onPressed: onPrevious,
-            icon: const Icon(Icons.chevron_left),
-          ),
-          Expanded(
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Sonraki hafta',
-            onPressed: onNext,
-            icon: const Icon(Icons.chevron_right),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Üstteki renkli özet kartı: ders sayısı, toplam saat, sıradaki ders.
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({
-    required this.lessons,
-    required this.next,
-    required this.nextStudent,
+/// Sıradaki (ya da şu an süren) ders, öğrencinin renginde büyük kart.
+class _NextLessonCard extends StatelessWidget {
+  const _NextLessonCard({
+    required this.lesson,
+    required this.student,
     required this.now,
   });
 
-  final List<LessonOccurrence> lessons;
-  final LessonOccurrence? next;
-  final Student? nextStudent;
+  final LessonOccurrence lesson;
+  final Student student;
   final DateTime now;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final totalMinutes = lessons.fold<int>(
-      0,
-      (sum, l) => sum + l.rule.durationMinutes,
-    );
-    final studentCount = lessons.map((l) => l.rule.studentId).toSet().length;
-    final onColor = scheme.onPrimary;
-
-    final next = this.next;
-    final nextStudent = this.nextStudent;
-    final isLive = next != null && !next.start.isAfter(now);
+    final isLive = !lesson.start.isAfter(now);
+    final link = student.meetLink;
+    final soft = AppTheme.ink.withValues(alpha: 0.78);
 
     return Container(
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [scheme.primary, scheme.tertiary],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: scheme.primary.withValues(alpha: 0.30),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        color: colorForStudentId(student.id),
+        borderRadius: BorderRadius.circular(26),
       ),
-      child: Stack(
+      child: Row(
         children: [
-          // Arka planda yarı saydam süs daireleri.
-          Positioned(
-            right: -40,
-            top: -50,
-            child: _Bubble(size: 160, color: onColor.withValues(alpha: 0.08)),
-          ),
-          Positioned(
-            right: 50,
-            bottom: -60,
-            child: _Bubble(size: 110, color: onColor.withValues(alpha: 0.06)),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    _Stat(
-                      value: '${lessons.length}',
-                      label: 'ders',
-                      color: onColor,
-                    ),
-                    _StatDivider(color: onColor),
-                    _Stat(
-                      value: formatDuration(totalMinutes),
-                      label: 'toplam',
-                      color: onColor,
-                    ),
-                    _StatDivider(color: onColor),
-                    _Stat(
-                      value: '$studentCount',
-                      label: 'öğrenci',
-                      color: onColor,
-                    ),
-                  ],
+                Text(
+                  isLive
+                      ? 'Şu an derste'
+                      : 'Sıradaki ders · ${formatTimeUntil(now, lesson.start)}',
+                  style: text.labelLarge?.copyWith(color: soft),
                 ),
-                if (next != null && nextStudent != null) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: onColor.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isLive
-                              ? Icons.podcasts
-                              : Icons.notifications_active_outlined,
-                          color: onColor,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isLive ? 'Şu an derste' : 'Sıradaki ders',
-                                style: text.labelMedium?.copyWith(
-                                  color: onColor.withValues(alpha: 0.85),
-                                ),
-                              ),
-                              Text(
-                                '${nextStudent.name} · '
-                                '${weekdayName(next.start.weekday)} '
-                                '${formatTime(next.start)}',
-                                style: text.titleSmall?.copyWith(
-                                  color: onColor,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          isLive
-                              ? 'Bitiş ${formatTime(next.end)}'
-                              : formatTimeUntil(now, next.start),
-                          style: text.labelLarge?.copyWith(color: onColor),
-                        ),
-                      ],
+                const SizedBox(height: 4),
+                Text(
+                  student.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.headlineMedium?.copyWith(
+                    color: AppTheme.ink,
+                    height: 1.15,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${weekdayName(lesson.start.weekday)} '
+                  '${formatTime(lesson.start)}–${formatTime(lesson.end)}',
+                  style: text.titleMedium?.copyWith(color: AppTheme.ink),
+                ),
+                if (isLive) ...[
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: LinearProgressIndicator(
+                      value:
+                          now.difference(lesson.start).inSeconds /
+                          lesson.end.difference(lesson.start).inSeconds,
+                      minHeight: 8,
+                      borderRadius: BorderRadius.circular(4),
+                      color: AppTheme.ink,
+                      backgroundColor: AppTheme.ink.withValues(alpha: 0.18),
                     ),
                   ),
                 ],
               ],
             ),
           ),
+          if (link != null)
+            IconButton.filled(
+              tooltip: 'Meet linkini kopyala',
+              style: IconButton.styleFrom(
+                backgroundColor: AppTheme.ink,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.square(52),
+              ),
+              icon: const Icon(Icons.videocam_outlined),
+              onPressed: () => copyMeetLink(context, link),
+            ),
         ],
       ),
     );
   }
 }
 
-/// Özet kartındaki sayıların arasındaki ince dikey çizgi.
-class _StatDivider extends StatelessWidget {
-  const _StatDivider({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 36,
-      margin: const EdgeInsets.only(right: 16),
-      color: color.withValues(alpha: 0.25),
-    );
-  }
-}
-
-/// Üstte günün saatine göre selamlama ve bugünün tarihi.
-class _Greeting extends StatelessWidget {
-  const _Greeting({required this.now});
-
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final (greeting, icon) = switch (now.hour) {
-      >= 5 && < 12 => ('Günaydın', Icons.wb_sunny_outlined),
-      >= 12 && < 18 => ('İyi günler', Icons.wb_cloudy_outlined),
-      _ => ('İyi akşamlar', Icons.nightlight_outlined),
-    };
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: scheme.primary),
-        const SizedBox(width: 8),
-        Text(
-          greeting,
-          style: text.titleSmall?.copyWith(
-            color: scheme.primary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        Flexible(
-          child: Text(
-            '  ·  ${weekdayName(now.weekday)}, ${formatDayMonth(now)}',
-            overflow: TextOverflow.ellipsis,
-            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label, required this.color});
-
-  final String value;
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.only(right: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Uzun değerler ("6 sa 15 dk") alta kaymasın, gerekirse küçülsün.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: text.headlineSmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            Text(
-              label,
-              style: text.bodySmall?.copyWith(
-                color: color.withValues(alpha: 0.85),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Haftanın 7 günü yan yana; bugün vurgulu, her gün için ders noktaları.
-class _DayStrip extends StatelessWidget {
-  const _DayStrip({
+/// Hafta haritası: 7 gün yan yana, dersler saatine ve süresine göre yerleşir.
+/// Haftanın yoğun ve boş yerleri tek bakışta görünür; güne dokununca o günün
+/// bölümüne kaydırılır.
+class _WeekMap extends StatelessWidget {
+  const _WeekMap({
     required this.monday,
     required this.lessons,
     required this.now,
-    this.onDayTap,
+    required this.onDayTap,
   });
 
   final DateTime monday;
@@ -514,104 +310,185 @@ class _DayStrip extends StatelessWidget {
   final DateTime now;
 
   /// Bir güne dokunulunca çağrılır (0 = Pazartesi).
-  final ValueChanged<int>? onDayTap;
+  final ValueChanged<int> onDayTap;
+
+  static const double _trackHeight = 116;
+  static const double _hourWidth = 28;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        for (var i = 0; i < 7; i++)
-          Expanded(
-            child: Builder(
-              builder: (context) {
-                final date = DateTime(
-                  monday.year,
-                  monday.month,
-                  monday.day + i,
-                );
-                final isToday = DateUtils.isSameDay(date, now);
-                final count = lessons
-                    .where((l) => l.rule.weekday == i + 1)
-                    .length;
-                final fg = isToday ? scheme.onPrimary : scheme.onSurface;
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onDayTap == null ? null : () => onDayTap!(i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOut,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: isToday
-                          ? scheme.primary
-                          : scheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: isToday
-                          ? [
-                              BoxShadow(
-                                color: scheme.primary.withValues(alpha: 0.35),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Column(
-                      children: [
+    final text = Theme.of(context).textTheme;
+    final hourStyle = text.labelSmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+      height: 1,
+    );
+
+    // Harita en az 09–21 arasını gösterir; dışarıda ders varsa genişler.
+    var from = 9 * 60;
+    var to = 21 * 60;
+    for (final l in lessons) {
+      final start = l.rule.startMinutes;
+      from = min(from, start ~/ 60 * 60);
+      to = max(to, ((start + l.rule.durationMinutes) / 60).ceil() * 60);
+    }
+    to = min(to, 24 * 60);
+    final totalMinutes = lessons.fold<int>(
+      0,
+      (sum, l) => sum + l.rule.durationMinutes,
+    );
+    final studentCount = lessons.map((l) => l.rule.studentId).toSet().length;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 12, 12, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                SizedBox(
+                  width: _hourWidth,
+                  height: _trackHeight,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (final m in [from, (from + to) ~/ 2, to])
                         Text(
-                          weekdayShortName(i + 1),
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: fg.withValues(alpha: 0.8),
-                          ),
+                          (m ~/ 60).toString().padLeft(2, '0'),
+                          style: hourStyle,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${date.day}',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: fg,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          height: 6,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              for (var d = 0; d < count && d < 3; d++)
-                                Container(
-                                  width: 5,
-                                  height: 5,
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isToday
-                                        ? scheme.onPrimary
-                                        : scheme.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
-                );
-              },
+                ),
+                for (var i = 0; i < 7; i++)
+                  Expanded(child: _buildDay(context, i, from, to)),
+              ],
             ),
+            const SizedBox(height: 12),
+            Text(
+              lessons.isEmpty
+                  ? 'Bu hafta ders yok'
+                  : '${lessons.length} ders · ${formatDuration(totalMinutes)} · '
+                        '$studentCount öğrenci',
+              textAlign: TextAlign.center,
+              style: text.titleMedium,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDay(BuildContext context, int index, int from, int to) {
+    final scheme = Theme.of(context).colorScheme;
+    final date = DateTime(monday.year, monday.month, monday.day + index);
+    final isToday = DateUtils.isSameDay(date, now);
+    final dayLessons = lessons
+        .where((l) => l.rule.weekday == index + 1)
+        .toList();
+    final fg = isToday ? AppTheme.ink : scheme.onSurface;
+    // Kenar payı, ilk ve son saatteki dersler yuvarlak köşede kırpılmasın diye.
+    const inset = 5.0;
+    double y(int minutes) =>
+        inset +
+        ((minutes - from) / (to - from)).clamp(0.0, 1.0) *
+            (_trackHeight - 2 * inset);
+    final nowMinutes = now.hour * 60 + now.minute;
+
+    return Semantics(
+      button: true,
+      label:
+          '${weekdayName(index + 1)} ${formatDayMonth(date)}, '
+          '${dayLessons.isEmpty ? 'ders yok' : '${dayLessons.length} ders'}',
+      excludeSemantics: true,
+      onTap: () => onDayTap(index),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onDayTap(index),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                decoration: BoxDecoration(
+                  color: isToday ? AppTheme.marker : null,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      weekdayShortName(index + 1),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isToday ? fg : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      '${date.day}',
+                      style: TextStyle(
+                        fontFamily: AppTheme.displayFont,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: fg,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                height: _trackHeight,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Stack(
+                  children: [
+                    for (final l in dayLessons)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: y(l.rule.startMinutes),
+                        height: max(
+                          6,
+                          y(l.rule.startMinutes + l.rule.durationMinutes) -
+                              y(l.rule.startMinutes) -
+                              1,
+                        ),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colorForStudentId(l.rule.studentId),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                    // Bugünün sütununda şu anki saat çizgisi.
+                    if (isToday && nowMinutes >= from && nowMinutes <= to)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: y(nowMinutes) - 1,
+                        height: 2,
+                        child: ColoredBox(color: scheme.onSurface),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-      ],
+        ),
+      ),
     );
   }
 }
 
-/// Bir günün başlığı ve o günün ders kartları.
+/// Bir gün: solda büyük tarih, sağda gün adı ve ders kartları.
 class _DaySection extends StatelessWidget {
   const _DaySection({
     super.key,
@@ -634,103 +511,74 @@ class _DaySection extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 4,
-                height: 18,
-                margin: const EdgeInsets.only(right: 8),
-                decoration: BoxDecoration(
-                  color: isToday ? scheme.primary : scheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
-                ),
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isToday ? AppTheme.marker : scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              '${date.day}',
+              style: text.titleLarge?.copyWith(
+                color: isToday
+                    ? AppTheme.ink
+                    : lessons.isEmpty
+                    ? scheme.onSurfaceVariant
+                    : null,
               ),
-              Text(
-                weekdayName(date.weekday),
-                style: text.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: isToday ? scheme.primary : null,
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Dar ekranda (ör. "Pazartesi 21 Aralık" + "Bugün") taşmasın diye
-              // tarih kısalabilir.
-              Flexible(
-                child: Text(
-                  formatDayMonth(date),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: 44,
+                  child: Row(
+                    children: [
+                      Text(weekdayName(date.weekday), style: text.titleMedium),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          [
+                            if (isToday) 'Bugün',
+                            if (lessons.isEmpty) 'ders yok',
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              if (isToday) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'Bugün',
-                    style: text.labelSmall?.copyWith(
-                      color: scheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w700,
+                for (final lesson in lessons)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: _LessonCard(
+                      lesson: lesson,
+                      student: studentById[lesson.rule.studentId]!,
+                      now: now,
                     ),
                   ),
-                ),
               ],
-            ],
+            ),
           ),
-          const SizedBox(height: 8),
-          if (lessons.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.6),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.free_breakfast_outlined,
-                    size: 16,
-                    color: scheme.outline,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Ders yok · boş gün',
-                    style: text.bodySmall?.copyWith(color: scheme.outline),
-                  ),
-                ],
-              ),
-            )
-          else
-            for (final lesson in lessons)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _LessonCard(
-                  lesson: lesson,
-                  student: studentById[lesson.rule.studentId]!,
-                  now: now,
-                ),
-              ),
         ],
       ),
     );
   }
 }
 
+/// Öğrencinin renginde ders kartı; bitmiş dersin rengi soluklaşır.
 class _LessonCard extends ConsumerWidget {
   const _LessonCard({
     required this.lesson,
@@ -746,132 +594,72 @@ class _LessonCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final accent = colorForStudentId(student.id);
+    final color = colorForStudentId(student.id);
     final isPast = lesson.end.isBefore(now);
     final isLive = !lesson.start.isAfter(now) && lesson.end.isAfter(now);
     final link = student.meetLink;
+    final fg = isPast ? scheme.onSurface : AppTheme.ink;
+    final status = isPast
+        ? 'Tamamlandı'
+        : isLive
+        ? 'Şu an derste'
+        : formatDuration(lesson.rule.durationMinutes);
 
-    return Opacity(
-      opacity: isPast ? 0.55 : 1,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: isLive
-              ? BorderSide(color: accent, width: 2)
-              : BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
-        ),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(width: 6, color: accent),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      formatTime(lesson.start),
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      formatTime(lesson.end),
-                      style: text.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 0, 10),
+      decoration: BoxDecoration(
+        color: isPast ? color.withValues(alpha: 0.22) : color,
+        borderRadius: BorderRadius.circular(18),
+        border: isLive ? Border.all(color: scheme.onSurface, width: 2) : null,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  student.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleMedium?.copyWith(color: fg),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(
-                    children: [
-                      StudentAvatar(student: student, radius: 18),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              student.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (isLive)
-                              Container(
-                                margin: const EdgeInsets.only(top: 2),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: accent,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: const Text(
-                                  '● CANLI',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              )
-                            else
-                              Text(
-                                isPast
-                                    ? 'Tamamlandı'
-                                    : formatDuration(
-                                        lesson.rule.durationMinutes,
-                                      ),
-                                style: text.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 2),
+                Text(
+                  '${formatTime(lesson.start)}–${formatTime(lesson.end)} · '
+                  '$status',
+                  style: text.bodyMedium?.copyWith(
+                    color: fg.withValues(alpha: 0.8),
+                    fontWeight: isLive ? FontWeight.w700 : null,
                   ),
                 ),
-              ),
-              if (link != null)
-                IconButton(
-                  tooltip: 'Meet linkini kopyala',
-                  icon: Icon(Icons.videocam_outlined, color: accent),
-                  onPressed: () => copyMeetLink(context, link),
+              ],
+            ),
+          ),
+          if (link != null)
+            IconButton(
+              tooltip: 'Meet linkini kopyala',
+              icon: Icon(Icons.videocam_outlined, color: fg),
+              onPressed: () => copyMeetLink(context, link),
+            ),
+          PopupMenuButton<String>(
+            tooltip: 'Seçenekler',
+            iconColor: fg,
+            onSelected: (value) {
+              if (value == 'delete') _deleteRule(context, ref, lesson.rule);
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'delete',
+                child: ListTile(
+                  leading: Icon(Icons.delete_outline),
+                  title: Text('Haftalık dersi sil'),
+                  contentPadding: EdgeInsets.zero,
                 ),
-              PopupMenuButton<String>(
-                tooltip: 'Seçenekler',
-                onSelected: (value) {
-                  if (value == 'delete') _deleteRule(context, ref, lesson.rule);
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: ListTile(
-                      leading: Icon(Icons.delete_outline),
-                      title: Text('Haftalık dersi sil'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

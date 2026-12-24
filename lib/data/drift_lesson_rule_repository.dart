@@ -39,13 +39,14 @@ class DriftLessonRuleRepository implements LessonRuleRepository {
     deletedAt: row.deletedAt,
   );
 
-  static LessonRulesCompanion _toRow(LessonRule r) => LessonRulesCompanion.insert(
-    id: r.id,
-    studentId: r.studentId,
-    weekday: r.weekday,
-    startMinutes: r.startMinutes,
-    durationMinutes: r.durationMinutes,
-    updatedAt: r.updatedAt,
-    deletedAt: Value(r.deletedAt),
-  );
+  static LessonRulesCompanion _toRow(LessonRule r) =>
+      LessonRulesCompanion.insert(
+        id: r.id,
+        studentId: r.studentId,
+        weekday: r.weekday,
+        startMinutes: r.startMinutes,
+        durationMinutes: r.durationMinutes,
+        updatedAt: r.updatedAt,
+        deletedAt: Value(r.deletedAt),
+      );
 }

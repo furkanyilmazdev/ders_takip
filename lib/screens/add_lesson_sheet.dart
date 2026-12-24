@@ -79,10 +79,7 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            'Yeni ders',
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
+          Text('Yeni ders', style: text.headlineSmall),
           const SizedBox(height: 4),
           Text(
             'Bir kez tanımla, her hafta otomatik oluşsun.',
@@ -157,13 +154,12 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
             duration: const Duration(milliseconds: 250),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: accent.withValues(alpha: 0.35)),
+              color: accent,
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
               children: [
-                Icon(Icons.event_repeat, color: accent),
+                const Icon(Icons.event_repeat, color: AppTheme.ink),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -172,6 +168,7 @@ class _AddLessonSheetState extends State<AddLessonSheet> {
                     '${formatMinutes(_startMinutes)} – '
                     '${formatMinutes(_startMinutes + _duration)}',
                     style: const TextStyle(
+                      color: AppTheme.ink,
                       fontWeight: FontWeight.w600,
                       height: 1.4,
                     ),
@@ -243,7 +240,7 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
     );
   }
 }

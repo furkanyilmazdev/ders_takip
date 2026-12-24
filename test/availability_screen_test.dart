@@ -24,7 +24,7 @@ void main() {
   /// Ekranı bellek içi veritabanıyla açar. Tablonun tamamı sığsın diye
   /// test görüntüsü uzun tutulur.
   Future<void> pumpScreen(WidgetTester t, {bool withLesson = false}) async {
-    t.view.physicalSize = const Size(1200, 2600);
+    t.view.physicalSize = const Size(1200, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
 
@@ -56,7 +56,7 @@ void main() {
     expect(find.text('Pzt'), findsOneWidget);
     expect(find.text('Paz'), findsOneWidget);
     expect(find.text('08:00'), findsOneWidget);
-    expect(find.text('22:30'), findsOneWidget);
+    expect(find.text('22:00'), findsOneWidget);
   });
 
   testWidgets('Kapalı kutuya dokununca müsait olur, tekrar dokununca kapanır', (
@@ -83,61 +83,6 @@ void main() {
     },
   );
 
-  testWidgets('Sürükleyince geçilen kutular müsait olur, dolu kutu atlanır', (
-    t,
-  ) async {
-    await pumpScreen(t, withLesson: true);
-    // Salı 17:00'dan Salı 19:00'a dikey sürükle
-    // (17:00, 17:30, [18:00, 18:30 dolu], 19:00)
-    final from = t.getCenter(find.bySemanticsLabel('Salı 17:00 kapalı'));
-    final to = t.getCenter(find.bySemanticsLabel('Salı 19:00 kapalı'));
-    await t.dragFrom(from, to - from);
-    await t.pumpAndSettle();
-    final keys = (await DriftAvailabilityRepository(
-      db,
-    ).getAll()).map((s) => s.startMinutes).toSet();
-    expect(keys, {1020, 1050, 1140});
-    expect(find.bySemanticsLabel('Salı 19:00 müsait'), findsOneWidget);
-  });
-
-  testWidgets('Müsait kutudan başlayan sürükleme geçtiği kutuları kapatır', (
-    t,
-  ) async {
-    await pumpScreen(t);
-    await t.tap(find.bySemanticsLabel('Pazartesi 10:00 kapalı'));
-    await t.pumpAndSettle();
-    await t.tap(find.bySemanticsLabel('Pazartesi 10:30 kapalı'));
-    await t.pumpAndSettle();
-    final from = t.getCenter(find.bySemanticsLabel('Pazartesi 10:00 müsait'));
-    final to = t.getCenter(find.bySemanticsLabel('Pazartesi 11:00 kapalı'));
-    await t.dragFrom(from, to - from);
-    await t.pumpAndSettle();
-    expect(await DriftAvailabilityRepository(db).getAll(), isEmpty);
-  });
-
-  testWidgets('Dolu kutudan başlayan sürükleme hiçbir şeyi değiştirmez', (
-    t,
-  ) async {
-    await pumpScreen(t, withLesson: true);
-    final from = t.getCenter(find.bySemanticsLabel('Salı 18:00 ders: Elif'));
-    final to = t.getCenter(find.bySemanticsLabel('Salı 20:00 kapalı'));
-    await t.dragFrom(from, to - from);
-    await t.pumpAndSettle();
-    expect(await DriftAvailabilityRepository(db).getAll(), isEmpty);
-  });
-
-  testWidgets('Saat sütunundan sürükleyince tablo kayar', (t) async {
-    await pumpScreen(t);
-    // Küçük ekranda son satır başta görünmez.
-    t.view.physicalSize = const Size(1200, 1200);
-    await t.pumpAndSettle();
-    final before = t.getTopLeft(find.text('22:30')).dy;
-    await t.drag(find.text('12:00'), const Offset(0, -300));
-    await t.pumpAndSettle();
-    expect(t.getTopLeft(find.text('22:30')).dy, lessThan(before));
-    expect(await DriftAvailabilityRepository(db).getAll(), isEmpty);
-  });
-
   testWidgets('Dar ekranda tablo taşmadan çizilir', (t) async {
     await pumpScreen(t, withLesson: true);
     t.view.physicalSize = const Size(640, 1136);
@@ -162,52 +107,65 @@ void main() {
     await pumpScreen(t);
 
     expect(find.bySemanticsLabel('Salı 18:00 kapalı'), findsOneWidget);
-    final from = t.getCenter(find.bySemanticsLabel('Salı 17:30 kapalı'));
-    final to = t.getCenter(find.bySemanticsLabel('Salı 18:30 kapalı'));
-    await t.dragFrom(from, to - from);
+    await t.tap(find.bySemanticsLabel('Salı 18:00 kapalı'));
     await t.pumpAndSettle();
-    final keys = (await DriftAvailabilityRepository(
-      db,
-    ).getAll()).map((s) => s.startMinutes).toSet();
-    expect(keys, {1050, 1080, 1110});
+    expect(find.bySemanticsLabel('Salı 18:00 müsait'), findsOneWidget);
   });
 
   testWidgets(
-    'Kayıt bitmeden dokunulan boyalı kutu ekrandaki duruma göre kapanır',
+    'Kutuların üstünden dikey sürükleyince ekran kayar, kutu değişmez',
     (t) async {
       await pumpScreen(t);
-      final from = t.getCenter(find.bySemanticsLabel('Salı 17:00 kapalı'));
-      final to = t.getCenter(find.bySemanticsLabel('Salı 18:00 kapalı'));
-      // Kayıt tamamlanmadan (pumpAndSettle yok) boyalı kutuya dokun.
-      final middle = t.getCenter(find.bySemanticsLabel('Salı 17:30 kapalı'));
-      await t.dragFrom(from, to - from);
-      await t.tapAt(middle);
+      t.view.physicalSize = const Size(780, 1400);
       await t.pumpAndSettle();
-      final keys = (await DriftAvailabilityRepository(
-        db,
-      ).getAll()).where((s) => s.deletedAt == null).map((s) => s.startMinutes);
-      expect(keys.toSet(), {1020, 1080});
-      expect(find.bySemanticsLabel('Salı 17:30 kapalı'), findsOneWidget);
+      final cell = find.bySemanticsLabel('Salı 11:00 kapalı');
+      final before = t.getTopLeft(cell).dy;
+      await t.drag(cell, const Offset(0, -200));
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(cell).dy, lessThan(before));
+      // Gün başlıkları kaydırınca da ekranda kalır.
+      expect(find.text('Pzt').hitTestable(), findsOneWidget);
+      expect(await DriftAvailabilityRepository(db).getAll(), isEmpty);
     },
   );
 
-  testWidgets(
-    'Kaydırılmış tabloda görünür alanın üstüne sürüklemek gizli kutuları boyamaz',
-    (t) async {
-      await pumpScreen(t);
-      t.view.physicalSize = const Size(1200, 1200);
+  testWidgets('Yatay sürükleme hiçbir kutuyu değiştirmez', (t) async {
+    await pumpScreen(t);
+    await t.drag(
+      find.bySemanticsLabel('Salı 11:00 kapalı'),
+      const Offset(250, 0),
+    );
+    await t.pumpAndSettle();
+    expect(await DriftAvailabilityRepository(db).getAll(), isEmpty);
+  });
+
+  testWidgets('Kayıt bitmeden ikinci dokunuş kutuyu geri kapatır', (t) async {
+    await pumpScreen(t);
+    final cell = t.getCenter(find.bySemanticsLabel('Salı 17:00 kapalı'));
+    await t.tapAt(cell);
+    await t.tapAt(cell);
+    await t.pumpAndSettle();
+    expect(find.bySemanticsLabel('Salı 17:00 kapalı'), findsOneWidget);
+    expect(await DriftAvailabilityRepository(db).getAll(), isEmpty);
+  });
+
+  testWidgets('Özet, ders olan saatleri saymadan boş süreyi gösterir', (
+    t,
+  ) async {
+    await pumpScreen(t, withLesson: true);
+    expect(find.text('Henüz müsait saat yok'), findsOneWidget);
+    // 18:00 kutusu müsait işaretli olsa da ders olduğu için sayılmaz.
+    await DriftAvailabilityRepository(db)
+        .setOpen([(weekday: 2, startMinutes: 1080)], true);
+    for (final label in [
+      'Salı 17:00 kapalı',
+      'Salı 17:30 kapalı',
+      'Cuma 10:00 kapalı',
+    ]) {
+      await t.tap(find.bySemanticsLabel(label));
       await t.pumpAndSettle();
-      await t.drag(find.text('12:00'), const Offset(0, -300));
-      await t.pumpAndSettle();
-      // Kaydırma 300: ilk görünen satır 12:30 (750 dk).
-      final from = t.getCenter(find.bySemanticsLabel('Pazartesi 15:00 kapalı'));
-      await t.dragFrom(from, const Offset(0, -500));
-      await t.pumpAndSettle();
-      final keys = (await DriftAvailabilityRepository(
-        db,
-      ).getAll()).map((s) => s.startMinutes);
-      expect(keys, isNotEmpty);
-      expect(keys.where((m) => m < 750), isEmpty);
-    },
-  );
+    }
+    expect(find.text('1 sa 30 dk boş'), findsOneWidget);
+    expect(find.text('Haftada 2 gün müsaitsin'), findsOneWidget);
+  });
 }

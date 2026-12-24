@@ -22,8 +22,8 @@ Proje iki aşamalı:
 - Haftalık, tekrar eden müsaitlik (öğretmenin düzeni genelde sabit).
 - Tüm haftayı tek ekranda gösteren tablo: 7 sütun (Pzt–Paz) × 30 dakikalık
   satırlar.
-- Dokununca müsait/kapalı değişir; parmakla sürükleyerek birden çok kutu
-  boyanabilir.
+- Dokununca müsait/kapalı değişir; sürüklemek yalnızca ekranı kaydırır.
+  (2026-12-22: sürükleyerek boyama öğretmenin isteğiyle kaldırıldı.)
 - Ders olan saatler otomatik dolu görünür.
 - "Paylaş" ile boş saatler aralık olarak panoya kopyalanır.
 
@@ -36,7 +36,7 @@ Proje iki aşamalı:
 ## Başarısızlık sayılacaklar
 
 - Veritabanı geçişinde mevcut öğrenci ve ders verisinin kaybolması.
-- Bir akşamı işaretlemenin zahmetli olması (tek tek 6 dokunuş gibi).
+- Ekranı kaydırırken yanlışlıkla kutu değişmesi.
 - Paylaşılan metinde aslında ders olan bir saatin boş görünmesi.
 
 ## Kısıtlar
@@ -132,12 +132,10 @@ yeniden müsait görünür.
 - Dokunma: kutu müsait ↔ kapalı değişir. Dolu kutuya dokununca o saatteki
   dersi (öğrenci adı ve saati) kısa bir SnackBar ile gösterir, durumu
   değiştirmez.
-- Sürükleme: ilk dokunulan kutunun yeni durumu (açılıyor ya da kapanıyor)
-  sürükleme boyunca geçen tüm kutulara uygulanır; dolu kutular atlanır.
-  Ekran anında güncellenir, veritabanına parmak kalkınca tek işlemde yazılır.
-- Sürüklemenin dikey kaydırmayla karışmaması için: tablo içinde başlayan
-  dikey sürükleme boyama sayılır; kaydırma saat etiketleri sütunundan
-  yapılır.
+- Sürükleme: tablonun her yerinde ekranı kaydırır, hiçbir kutuyu değiştirmez.
+  Gün başlıkları kaydırınca üstte sabit kalır.
+- Üstte haftalık toplam boş süreyi ve renklerin anlamını gösteren kart. Art arda
+  müsait kutular ve aynı dersin kutuları tek blok olarak çizilir.
 - Paylaş: bu sekmede FAB "Boş saatleri paylaş". Metni panoya kopyalar ve
   "Boş saatler panoya kopyalandı" SnackBar'ı gösterir (`copyMeetLink` ile aynı
   desen). Hiç boş saat yoksa "Paylaşılacak boş saat yok" der.

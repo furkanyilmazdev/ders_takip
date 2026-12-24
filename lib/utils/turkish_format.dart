@@ -81,7 +81,9 @@ String formatTimeUntil(DateTime now, DateTime target) {
   if (dayDiff > 1) return '$dayDiff gün sonra';
   if (diff.inHours >= 1) {
     final m = diff.inMinutes % 60;
-    return m == 0 ? '${diff.inHours} sa sonra' : '${diff.inHours} sa $m dk sonra';
+    return m == 0
+        ? '${diff.inHours} sa sonra'
+        : '${diff.inHours} sa $m dk sonra';
   }
   return '${diff.inMinutes} dk sonra';
 }

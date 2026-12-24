@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,12 +9,16 @@ import '../models/lesson_rule.dart';
 import '../models/student.dart';
 import '../theme/app_theme.dart';
 import '../utils/turkish_format.dart';
+import '../widgets/page_title.dart';
 
 /// Tablodaki her satırın (30 dakikalık slot) yüksekliği.
-const double _rowHeight = 32;
+const double _rowHeight = 36;
 
 /// Soldaki saat etiketleri sütununun genişliği.
-const double _timeColumnWidth = 52;
+const double _timeColumnWidth = 48;
+
+/// Tablonun sağ kenar boşluğu; başlık ve kutular aynı hizada kalsın diye ortak.
+const double _gridRightPadding = 12;
 
 /// Yalnızca hâlâ kayıtlı öğrencilerin dersleri; tablo ve paylaşım ortak kullanır.
 List<LessonRule> _activeRules(WidgetRef ref) {
@@ -51,12 +54,9 @@ Future<void> shareFreeSlots(BuildContext context, WidgetRef ref) async {
   );
 }
 
-/// Haftalık müsaitlik tablosu: 7 gün sütunu × 30 dakikalık satırlar
-/// (08:00–23:00). Kutuya dokunmak ya da kutular üzerinde sürüklemek
-/// müsaitliği açar/kapatır; ders olan kutular yeşildir ve değiştirilemez.
-///
-/// Tablo içindeki dikey sürükleme boyama sayılır; bu yüzden tablo yalnızca
-/// saat sütunundan sürüklenerek kaydırılır.
+/// Haftalık müsaitlik tablosu: 7 gün × 30 dakikalık kutular (08:00–23:00).
+/// Kutular yalnızca dokunuşla açılıp kapanır; sürüklemek her yerde ekranı
+/// kaydırır. Ders olan kutular yeşildir ve değiştirilemez.
 class AvailabilityScreen extends ConsumerStatefulWidget {
   const AvailabilityScreen({super.key});
 
@@ -65,86 +65,41 @@ class AvailabilityScreen extends ConsumerStatefulWidget {
 }
 
 class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
-  final _scroll = ScrollController();
   final _slotStarts = gridSlotStarts;
 
-  /// Süren sürüklemenin uyguladığı durum (true: aç, false: kapat);
-  /// null ise sürükleme dolu kutudan başlamıştır ve hiçbir şey yapmaz.
-  bool? _paintMode;
+  /// Dokunulmuş ama kaydı bitmemiş kutuların yeni durumu. Ekran kaydı
+  /// beklemeden değişir. tapId, eski bir kaydın bitişi aynı kutuya yapılan
+  /// daha yeni dokunuşu silmesin diye tutulur.
+  final Map<SlotKey, ({bool open, int tapId})> _pending = {};
+  int _tapId = 0;
 
-  /// Sürükleme sırasında boyanan ama henüz kaydedilmemiş kutular.
-  final Set<SlotKey> _pending = {};
-
-  /// Parmak hâlâ tablo üzerinde sürüklüyor mu.
-  bool _dragging = false;
-
-  /// Her sürüklemede artar; eski bir kaydın bitişi yenisini silmesin diye.
-  int _dragId = 0;
-
-  /// Sürüklemenin en son geçtiği hücre (sütun, satır).
-  (int, int)? _lastCell;
-
-  /// Son çizimde bir gün sütununun genişliği; hücre bulmak için gerekir.
-  double _cellWidth = 1;
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
+  /// Ekranda müsait görünen kutular: kayıtlılar + bekleyen dokunuşlar.
+  Set<SlotKey> get _shownOpen {
+    final open = <SlotKey>{
+      for (final s in ref.read(availabilityProvider).value ?? const [])
+        if (s.deletedAt == null) s.key,
+    };
+    _pending.forEach((key, change) {
+      change.open ? open.add(key) : open.remove(key);
+    });
+    return open;
   }
 
-  /// Yalnızca hâlâ kayıtlı öğrencilerin dersleri kutuyu doldurur
-  /// (haftalık ekrandaki gibi; silinmiş öğrencinin dersi yok sayılır).
-  List<LessonRule> get _rules => _activeRules(ref);
-
-  Set<SlotKey> get _openKeys => {
-    for (final s in ref.read(availabilityProvider).value ?? const [])
-      if (s.deletedAt == null) s.key,
-  };
-
-  /// Yerel konumdaki hücre (sütun, satır); tablonun dışı ve ekranda görünen
-  /// alanın dışı (kaydırılmış tabloda) en yakın görünür hücreye sabitlenir.
-  (int, int) _cellAt(Offset local) {
-    final col = (local.dx / _cellWidth).floor().clamp(0, 6);
-    var minRow = 0;
-    var maxRow = _slotStarts.length - 1;
-    if (_scroll.hasClients) {
-      final pos = _scroll.position;
-      minRow = (pos.pixels / _rowHeight).floor().clamp(0, maxRow);
-      maxRow = ((pos.pixels + pos.viewportDimension - 1) / _rowHeight)
-          .floor()
-          .clamp(minRow, maxRow);
-    }
-    final row = (local.dy / _rowHeight).floor().clamp(minRow, maxRow);
-    return (col, row);
+  void _toggle(SlotKey key) {
+    HapticFeedback.selectionClick();
+    final open = !_shownOpen.contains(key);
+    final id = ++_tapId;
+    setState(() => _pending[key] = (open: open, tapId: id));
+    ref.read(availabilityProvider.notifier).setOpen([key], open).whenComplete(
+      () {
+        if (mounted && _pending[key]?.tapId == id) {
+          setState(() => _pending.remove(key));
+        }
+      },
+    );
   }
 
-  /// Kutunun ekranda görünen müsaitlik durumu: boyanıp henüz kaydedilmemiş
-  /// kutular boyama durumunu, diğerleri kayıtlı durumu gösterir.
-  bool _shownOpen(SlotKey key, Set<SlotKey> open) => _pending.contains(key)
-      ? _paintMode ?? open.contains(key)
-      : open.contains(key);
-
-  SlotKey _keyOf((int, int) cell) =>
-      (weekday: cell.$1 + 1, startMinutes: _slotStarts[cell.$2]);
-
-  bool _isBusy(SlotKey key) =>
-      lessonAt(_rules, key.weekday, key.startMinutes) != null;
-
-  void _onTapUp(TapUpDetails details) {
-    final key = _keyOf(_cellAt(details.localPosition));
-    final lesson = lessonAt(_rules, key.weekday, key.startMinutes);
-    if (lesson != null) {
-      _showLesson(lesson);
-      return;
-    }
-    ref.read(availabilityProvider.notifier).setOpen([
-      key,
-    ], !_shownOpen(key, _openKeys));
-  }
-
-  void _showLesson(LessonRule lesson) {
-    final name = _studentName(lesson.studentId);
+  void _showLesson(LessonRule lesson, String? name) {
     final range =
         '${weekdayName(lesson.weekday)} ${formatMinutes(lesson.startMinutes)}–'
         '${formatMinutes(lesson.startMinutes + lesson.durationMinutes)}';
@@ -153,88 +108,6 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
       ..showSnackBar(
         SnackBar(content: Text(name == null ? range : '$range · $name')),
       );
-  }
-
-  String? _studentName(String id) {
-    final students = ref.read(studentsProvider).value ?? const <Student>[];
-    for (final s in students) {
-      if (s.id == id) return s.name;
-    }
-    return null;
-  }
-
-  void _onPanStart(DragStartDetails details) {
-    final cell = _cellAt(details.localPosition);
-    final key = _keyOf(cell);
-    _dragId++;
-    _dragging = true;
-    _lastCell = cell;
-    // Karar, önceki boyamanın temizlenmesinden önce ekrandaki duruma göre verilir.
-    final wasOpen = _shownOpen(key, _openKeys);
-    setState(() {
-      _pending.clear();
-      if (_isBusy(key)) {
-        _paintMode = null;
-      } else {
-        _paintMode = !wasOpen;
-        _pending.add(key);
-      }
-    });
-  }
-
-  void _onPanUpdate(DragUpdateDetails details) {
-    if (!_dragging || _paintMode == null) return;
-    final cell = _cellAt(details.localPosition);
-    final last = _lastCell ?? cell;
-    if (cell == last) return;
-    // Hızlı sürüklemede olaylar arası atlanan hücreler de boyansın diye
-    // son hücreden yeni hücreye kadar aradaki hücreler de eklenir.
-    final steps = [
-      (cell.$1 - last.$1).abs(),
-      (cell.$2 - last.$2).abs(),
-    ].reduce((a, b) => a > b ? a : b);
-    var changed = false;
-    for (var i = 1; i <= steps; i++) {
-      final col = last.$1 + ((cell.$1 - last.$1) * i / steps).round();
-      final row = last.$2 + ((cell.$2 - last.$2) * i / steps).round();
-      final key = _keyOf((col, row));
-      if (!_isBusy(key) && _pending.add(key)) changed = true;
-    }
-    _lastCell = cell;
-    if (changed) setState(() {});
-  }
-
-  void _onPanEnd(DragEndDetails details) {
-    _dragging = false;
-    _lastCell = null;
-    final mode = _paintMode;
-    final keys = _pending.toList();
-    if (mode == null || keys.isEmpty) {
-      setState(_resetPaint);
-      return;
-    }
-    // Boyanan kutular kayıt bitene kadar boyalı görünür; arada yeni bir
-    // sürükleme başladıysa onun durumuna dokunulmaz.
-    final id = _dragId;
-    ref.read(availabilityProvider.notifier).setOpen(keys, mode).whenComplete(
-      () {
-        if (mounted && id == _dragId && !_dragging) setState(_resetPaint);
-      },
-    );
-  }
-
-  void _onPanCancel() {
-    // Sürükleme hiç başlamadıysa (ör. dokunma kazandıysa) süren bir kaydın
-    // gösterimini bozma.
-    if (!_dragging) return;
-    _dragging = false;
-    _lastCell = null;
-    setState(_resetPaint);
-  }
-
-  void _resetPaint() {
-    _paintMode = null;
-    _pending.clear();
   }
 
   @override
@@ -252,95 +125,56 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
         !studentsAsync.hasValue) {
       body = const Center(child: CircularProgressIndicator());
     } else {
-      body = _buildTable(context);
+      body = _buildBody(studentsAsync.requireValue);
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Müsaitlik')),
+      appBar: AppBar(
+        title: const PageTitle(
+          title: 'Müsaitlik',
+          subtitle: 'Her hafta tekrar eden saatlerin',
+        ),
+      ),
       body: body,
     );
   }
 
-  Widget _buildTable(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final labelStyle = theme.textTheme.labelSmall?.copyWith(
-      color: scheme.onSurfaceVariant,
+  Widget _buildBody(List<Student> students) {
+    final rules = _activeRules(ref);
+    final open = _shownOpen;
+    final free = open.where(
+      (k) => lessonAt(rules, k.weekday, k.startMinutes) == null,
     );
 
-    return Column(
-      children: [
-        // Sabit başlık satırı: boş köşe + 7 gün.
-        Padding(
-          padding: const EdgeInsets.only(right: 8, bottom: 4),
-          child: Row(
-            children: [
-              const SizedBox(width: _timeColumnWidth),
-              for (final day in weekdayShort)
-                Expanded(
-                  child: Text(
-                    day,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-            ],
+    return CustomScrollView(
+      // Sekmeler aynı anda ağaçta olduğu için ortak kaydırma denetleyicisine
+      // bağlanmasın (bkz. WeekScreen).
+      primary: false,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          sliver: SliverToBoxAdapter(
+            child: _SummaryCard(
+              freeMinutes: free.length * slotLengthMinutes,
+              dayCount: free.map((k) => k.weekday).toSet().length,
+            ),
           ),
         ),
-        Expanded(
-          child: SingleChildScrollView(
-            controller: _scroll,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(right: 8, bottom: 96),
+        PinnedHeaderSliver(child: _DayHeader(today: DateTime.now().weekday)),
+        SliverPadding(
+          // Alttaki boşluk, son satırlar "paylaş" düğmesinin altında kalmasın.
+          padding: const EdgeInsets.only(right: _gridRightPadding, bottom: 96),
+          sliver: SliverToBoxAdapter(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Kaydırma yalnızca saat sütunundan yapılır.
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onVerticalDragUpdate: (d) => _scroll.jumpTo(
-                    (_scroll.offset - d.delta.dy).clamp(
-                      0,
-                      _scroll.position.maxScrollExtent,
-                    ),
+                const SizedBox(width: _timeColumnWidth, child: _HourLabels()),
+                for (var weekday = 1; weekday <= 7; weekday++)
+                  Expanded(
+                    child: _buildDay(weekday, rules, open, {
+                      for (final s in students) s.id: s.name,
+                    }),
                   ),
-                  child: SizedBox(
-                    width: _timeColumnWidth,
-                    child: Column(
-                      children: [
-                        for (final start in _slotStarts)
-                          SizedBox(
-                            height: _rowHeight,
-                            child: Center(
-                              child: Text(
-                                formatMinutes(start),
-                                style: labelStyle,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      _cellWidth = constraints.maxWidth / 7;
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        dragStartBehavior: DragStartBehavior.down,
-                        onTapUp: _onTapUp,
-                        onPanStart: _onPanStart,
-                        onPanUpdate: _onPanUpdate,
-                        onPanEnd: _onPanEnd,
-                        onPanCancel: _onPanCancel,
-                        child: _buildGrid(scheme),
-                      );
-                    },
-                  ),
-                ),
               ],
             ),
           ),
@@ -349,91 +183,346 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     );
   }
 
-  Widget _buildGrid(ColorScheme scheme) {
-    final rules = _rules;
-    final open = _openKeys;
-    final nameStyle = Theme.of(context).textTheme.labelSmall
-        ?.copyWith(color: Colors.white, fontWeight: FontWeight.w600);
+  Widget _buildDay(
+    int weekday,
+    List<LessonRule> rules,
+    Set<SlotKey> open,
+    Map<String, String> names,
+  ) {
+    final lessons = [
+      for (final start in _slotStarts) lessonAt(rules, weekday, start),
+    ];
+    // Aynı gruptaki komşu kutular tek blok gibi birleşir: aynı ders ya da
+    // art arda müsait saatler. Kapalı kutularda grup yoktur (null).
+    final groups = [
+      for (final (i, start) in _slotStarts.indexed)
+        lessons[i]?.id ??
+            (open.contains((weekday: weekday, startMinutes: start))
+                ? 'open'
+                : null),
+    ];
 
     return Column(
       children: [
-        for (final start in _slotStarts)
-          SizedBox(
-            height: _rowHeight,
-            child: Row(
+        for (final (i, start) in _slotStarts.indexed)
+          _SlotCell(
+            weekday: weekday,
+            start: start,
+            isLesson: lessons[i] != null,
+            isOpen: groups[i] != null,
+            studentName: names[lessons[i]?.studentId],
+            joinsPrevious:
+                i > 0 && groups[i] != null && groups[i] == groups[i - 1],
+            joinsNext:
+                i < groups.length - 1 &&
+                groups[i] != null &&
+                groups[i] == groups[i + 1],
+            onTap: () {
+              final lesson = lessons[i];
+              if (lesson != null) {
+                _showLesson(lesson, names[lesson.studentId]);
+              } else {
+                _toggle((weekday: weekday, startMinutes: start));
+              }
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// Üstteki kart: haftalık toplam boş süre ve renklerin anlamı.
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.freeMinutes, required this.dayCount});
+
+  final int freeMinutes;
+  final int dayCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final isEmpty = freeMinutes == 0;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                for (var weekday = 1; weekday <= 7; weekday++)
-                  Expanded(
-                    child: _buildCell(
-                      scheme: scheme,
-                      key: (weekday: weekday, startMinutes: start),
-                      lesson: lessonAt(rules, weekday, start),
-                      open: open,
-                      nameStyle: nameStyle,
-                    ),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: AppTheme.openSlotColor,
                   ),
+                  child: Icon(
+                    isEmpty
+                        ? Icons.touch_app_outlined
+                        : Icons.event_available_outlined,
+                    color: AppTheme.ink,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isEmpty
+                            ? 'Henüz müsait saat yok'
+                            : '${formatDuration(freeMinutes)} boş',
+                        style: text.titleLarge,
+                      ),
+                      Text(
+                        isEmpty
+                            ? 'Ders verebileceğin saatlere dokun'
+                            : 'Haftada $dayCount gün müsaitsin',
+                        style: text.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 16,
+              runSpacing: 6,
+              children: [
+                const _LegendItem(
+                  color: AppTheme.openSlotColor,
+                  label: 'Müsait',
+                ),
+                const _LegendItem(
+                  color: AppTheme.lessonSlotColor,
+                  label: 'Ders',
+                ),
+                _LegendItem(
+                  color: scheme.surfaceContainerHighest,
+                  label: 'Kapalı',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LegendItem extends StatelessWidget {
+  const _LegendItem({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Kaydırınca üstte sabit kalan gün adları; bugün vurgulanır.
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({required this.today});
+
+  /// Bugünün haftanın kaçıncı günü olduğu (1: Pazartesi).
+  final int today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        _timeColumnWidth,
+        6,
+        _gridRightPadding,
+        6,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          for (final (i, day) in weekdayShort.indexed)
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                decoration: BoxDecoration(
+                  color: i + 1 == today ? AppTheme.marker : null,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  day,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: i + 1 == today
+                        ? AppTheme.ink
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Soldaki saatler; sade dursun diye yalnızca tam saatler yazılır.
+class _HourLabels extends StatelessWidget {
+  const _HourLabels();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        for (var m = gridStartMinutes; m < gridEndMinutes; m += 60)
+          Container(
+            height: _rowHeight * 60 / slotLengthMinutes,
+            alignment: Alignment.topCenter,
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              formatMinutes(m),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
       ],
     );
   }
+}
 
-  Widget _buildCell({
-    required ColorScheme scheme,
-    required SlotKey key,
-    required LessonRule? lesson,
-    required Set<SlotKey> open,
-    required TextStyle? nameStyle,
-  }) {
-    final prefix =
-        '${weekdayName(key.weekday)} ${formatMinutes(key.startMinutes)}';
-    final String label;
+/// Tablodaki 30 dakikalık tek kutu.
+class _SlotCell extends StatelessWidget {
+  const _SlotCell({
+    required this.weekday,
+    required this.start,
+    required this.isLesson,
+    required this.isOpen,
+    required this.studentName,
+    required this.joinsPrevious,
+    required this.joinsNext,
+    required this.onTap,
+  });
+
+  final int weekday;
+  final int start;
+  final bool isLesson;
+  final bool isOpen;
+  final String? studentName;
+
+  /// Üstteki / alttaki kutuyla aynı blokta mı (aradaki boşluk kapanır).
+  final bool joinsPrevious;
+  final bool joinsNext;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final name = studentName;
+
     final Color color;
-    Widget? child;
-
-    if (lesson != null) {
-      final name = _studentName(lesson.studentId);
-      label = name == null ? '$prefix ders' : '$prefix ders: $name';
+    final String state;
+    if (isLesson) {
       color = AppTheme.lessonSlotColor;
-      // Öğrenci adı yalnızca dersin başladığı kutuda yazılır.
-      final startsHere =
-          lesson.startMinutes >= key.startMinutes &&
-          lesson.startMinutes < key.startMinutes + slotLengthMinutes;
-      if (name != null &&
-          (startsHere || key.startMinutes == gridStartMinutes)) {
-        child = Center(
-          child: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: nameStyle,
-          ),
-        );
-      }
+      state = name == null ? 'ders' : 'ders: $name';
+    } else if (isOpen) {
+      color = AppTheme.openSlotColor;
+      state = 'müsait';
     } else {
-      final isOpen = _shownOpen(key, open);
-      label = isOpen ? '$prefix müsait' : '$prefix kapalı';
-      color = isOpen
-          ? AppTheme.openSlotColor
-          : scheme.surfaceContainerHighest.withValues(alpha: 0.6);
+      color = scheme.surfaceContainerHighest.withValues(alpha: 0.5);
+      state = 'kapalı';
     }
 
+    // Blok başına tek yazı: derste öğrenci adı, müsait blokta başlangıç saati.
+    final String? caption = joinsPrevious || !(isLesson || isOpen)
+        ? null
+        : isLesson
+        ? name
+        : formatMinutes(start);
+
+    const radius = Radius.circular(8);
     return Semantics(
-      label: label,
+      label: '${weekdayName(weekday)} ${formatMinutes(start)} $state',
+      button: true,
       container: true,
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.all(1),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: SizedBox.expand(
-            child: Padding(
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          height: _rowHeight,
+          width: double.infinity,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              1.5,
+              joinsPrevious ? 0 : 1.5,
+              1.5,
+              joinsNext ? 0 : 1.5,
+            ),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: child,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.vertical(
+                  top: joinsPrevious ? Radius.zero : radius,
+                  bottom: joinsNext ? Radius.zero : radius,
+                ),
+              ),
+              child: caption == null
+                  ? null
+                  : Text(
+                      caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppTheme.ink,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0,
+                      ),
+                    ),
             ),
           ),
         ),

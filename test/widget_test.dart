@@ -8,26 +8,27 @@ import 'package:ders_takip/data/providers.dart';
 import 'package:ders_takip/main.dart';
 
 void main() {
-  testWidgets('Uygulama program sekmesiyle açılır, öğrenciler sekmesine geçilir', (
-    tester,
-  ) async {
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
+  testWidgets(
+    'Uygulama program sekmesiyle açılır, öğrenciler sekmesine geçilir',
+    (tester) async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
-        child: const MyApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: const MyApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Bu Hafta'), findsWidgets);
-    expect(find.text('Programın boş'), findsOneWidget);
+      expect(find.text('Bu Hafta'), findsWidgets);
+      expect(find.text('Programın boş'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.people_outline));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.people_outline));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Henüz öğrenci yok'), findsOneWidget);
-  });
+      expect(find.text('Henüz öğrenci yok'), findsOneWidget);
+    },
+  );
 }
